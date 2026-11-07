@@ -1,5 +1,5 @@
 /**
- * Detail documents of profile bundles: an installed bundle's `meta.detail` file or README from its directory, and an
+ * Detail documents of profile bundles: an installed bundle's `meta.detail` file or a README from its directory, and an
  * official bundle the installation offers, before it is installed, from the npm file CDNs at its offered version. Reads
  * keep no state; an image request resolves its bundle and document again.
  */
@@ -64,7 +64,7 @@ function remoteFailure(error: unknown): never {
  * @param language - a BCP 47 language id.
  * @param preferred - npm file CDNs to ask first for an offered version; see `npmFileSourceOrder`.
  * @param options - profile, sources, and limits.
- * @returns the document, or `none` when the bundle has neither a `meta.detail` file nor a README.
+ * @returns the document, or `none` when the bundle has neither a `meta.detail` file nor any README.
  * @throws {RemoteError} `plugin-manager/invalid-language`, `plugin-manager/unknown-bundle`, or
  *   `plugin-manager/detail-unavailable`.
  */

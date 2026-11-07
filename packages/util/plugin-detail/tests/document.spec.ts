@@ -81,6 +81,24 @@ it('reports malformed locale files and invalid detail paths, and falls back to t
     .toMatchObject({ origin: 'locale', markdown: '# D' })
 })
 
+it('prefers the README of the requested language over the package README', async () => {
+  const files = memory({ 'README.md': '# English', 'README.zh.md': '# 中文' })
+  expect(await readPackageDocument(files, '', languageChain('zh'), 100, signal))
+    .toEqual({ origin: 'readme', path: 'README.zh.md', markdown: '# 中文' })
+  const regional = memory({ 'README.md': '# English', 'README.zh.md': '# 中文', 'README.zh-CN.md': '# 简体' })
+  expect(await readPackageDocument(regional, '', languageChain('zh-CN'), 100, signal))
+    .toEqual({ origin: 'readme', path: 'README.zh-CN.md', markdown: '# 简体' })
+})
+
+it('falls back to the package README when no language has one of its own', async () => {
+  const files = memory({ 'README.md': '# Readme' })
+  expect(await readPackageDocument(files, '', languageChain('zh'), 100, signal))
+    .toEqual({ origin: 'readme', path: 'README.md', markdown: '# Readme' })
+  const english = memory({ 'README.md': '# 中文默认', 'README.en.md': '# English' })
+  expect(await readPackageDocument(english, '', languageChain('en-US'), 100, signal))
+    .toEqual({ origin: 'readme', path: 'README.en.md', markdown: '# English' })
+})
+
 it('resolves image destinations beside a document and refuses other paths', () => {
   expect(detailImage('guide/DETAIL.md', 'img/a.png?raw=1#x')).toEqual({ path: 'guide/img/a.png', mediaType: 'image/png' })
   expect(detailImage('guide/DETAIL.md', '/logo.SVG')).toEqual({ path: 'logo.SVG', mediaType: 'image/svg+xml' })
