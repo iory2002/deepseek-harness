@@ -85,8 +85,37 @@ export interface PackageDocument {
 }
 
 /**
+ * Read the language-specific README of a package directory: `README.zh.md` for `zh`, `README.zh-CN.md` for `zh-CN`.
+ *
+ * Packages that ship one README per language put no `meta.detail` in their locale files, so this is what makes a
+ * localized detail view show the document a person can read.
+ * @param files - the package's files.
+ * @param dir - package directory inside `files`, `''` for its root.
+ * @param languages - the chain from {@link languageChain}.
+ * @param maxBytes - largest accepted document.
+ * @param signal - cancellation of the reads.
+ * @returns the file and its path, or undefined when no language of the chain has one.
+ * @throws {DetailFailure} what `files.read` throws.
+ */
+async function languageReadme(
+  files: DetailFiles, dir: string, languages: readonly string[], maxBytes: number, signal: AbortSignal,
+): Promise<{ path: string; bytes: Uint8Array } | undefined> {
+  for (const language of languages) {
+    // Same naming as locale files: lower case, and also with an upper-case two-letter region.
+    const names = [...new Set([language, language.replace(/^([a-z]{2,3})-([a-z]{2})$/u, (_match, base: string, region: string) => `${base}-${region.toUpperCase()}`)])]
+    for (const name of names) {
+      const path = joinPath(dir, `README.${name}.md`)
+      const bytes = await files.read(path, maxBytes, signal)
+      if (bytes !== undefined) return { path, bytes }
+    }
+  }
+  return undefined
+}
+
+/**
  * Read a package's detail document: the Markdown file that `meta.detail` in its `locale/<language>.json` names for the
- * first language of the chain that declares one, otherwise its README.
+ * first language of the chain that declares one, otherwise the README of the first language of the chain that ships one
+ * (`README.<language>.md`), otherwise its README.
  * @param files - the package's files.
  * @param dir - package directory inside `files`, `''` for its root.
  * @param languages - the chain from {@link languageChain}.
@@ -105,6 +134,10 @@ export async function readPackageDocument(
     const bytes = await files.read(path, maxBytes, signal)
     if (bytes === undefined) throw new DetailFailure('invalid', `${path}, named by meta.detail, does not exist`)
     return { origin: 'locale', path, markdown: markdownOf(bytes) }
+  }
+  const localized = await languageReadme(files, dir, languages, maxBytes, signal)
+  if (localized !== undefined) {
+    return { origin: 'readme', path: localized.path, markdown: markdownOf(localized.bytes) }
   }
   const readme = await files.readme(dir, maxBytes, signal)
   return readme === undefined ? undefined : { origin: 'readme', path: readme.path, markdown: markdownOf(readme.bytes) }

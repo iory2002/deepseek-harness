@@ -422,9 +422,10 @@ export class PluginManager extends TypertRemoteService {
   }
 
   /**
-   * Read a bundle's long description: the Markdown file its locale `meta.detail` names in `language`, otherwise its
-   * README. An installed bundle is read from its directory without network access; an official bundle the installation
-   * offers before it is installed is read from the npm file CDNs at its offered version. Nothing is cached.
+   * Read a bundle's long description: the Markdown file its locale `meta.detail` names in `language`, otherwise the
+   * README of the first language that ships one (`README.zh.md`), otherwise its README. An installed bundle is read from
+   * its directory without network access; an official bundle the installation offers before it is installed is read
+   * from the npm file CDNs at its offered version. Nothing is cached.
    * @param name - the bundle's package name, as `listBundles()` lists it.
    * @param language - the display language, such as `zh-CN`; documents fall back through its prefixes to English.
    * @param options - `npmFileSources` names npm file CDNs to ask first for an offered bundle, in order, such as the one
