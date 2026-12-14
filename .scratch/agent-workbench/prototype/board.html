@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原型 · 工作台 · 三种布局</title>
+<!--
+  原型：一次性，只为回答"整页看板长什么样"。
+  三个结构不同的变体，?variant=A|B|C 切换；?scenario=normal|empty|failed|thinking 切换状态。
+  数据全是假数据。不要把它当实现。
+-->
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #fff; --panel-2: #fafbfc; --border: #e4e7ec;
+    --text: #14213d; --muted: #6b7280; --muted-2: #98a2b3;
+    --accent: #2563eb; --accent-soft: #eaf0ff; --ok: #047857; --ok-soft: #e7f6ef;
+    --warn: #9a5b00; --warn-soft: #fef3c7; --bad: #b42318; --bad-soft: #fee4e2;
+    --radius: 10px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--bg); color: var(--text); font: 13px/1.5 system-ui, "Segoe UI", "Microsoft YaHei", sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .chrome { display: flex; height: 100vh; }
+  .rail { width: 176px; flex: none; background: #fff; border-right: 1px solid var(--border); padding: 12px 10px; display: flex; flex-direction: column; gap: 2px; }
+  .rail .brand { font-weight: 700; font-size: 13px; padding: 4px 8px 10px; color: var(--muted); letter-spacing: .02em; }
+  .rail .r-item { padding: 7px 9px; border-radius: 7px; color: var(--muted); }
+  .rail .r-item.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .rail .spacer { flex: 1; }
+  .rail .r-foot { font-size: 11px; color: var(--muted-2); padding: 4px 8px; border-top: 1px solid var(--border); }
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-bottom: 1px solid var(--border); background: #fff; flex-wrap: wrap; }
+  .topbar h1 { font-size: 15px; margin: 0 4px 0 0; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: #eef1f5; color: #344054; white-space: nowrap; }
+  .chip.subtle { background: transparent; color: var(--muted); border: 1px dashed var(--border); }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .chip.bad { background: var(--bad-soft); color: var(--bad); }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); }
+  .chip.run { background: var(--accent-soft); color: var(--accent); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+  .dot.pulse { animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: .3 } 50% { opacity: 1 } }
+  .body { flex: 1; min-height: 0; overflow: auto; padding: 16px 20px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 11px; }
+  .mono { font-family: var(--mono); font-size: 11px; }
+  .tag { font-family: var(--mono); font-size: 10px; padding: 1px 6px; border-radius: 5px; border: 1px solid var(--border); color: var(--muted); background: #fff; }
+  .p0 { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+  .p1 { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
+  .item { padding: 9px 12px; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .item:last-child { border-bottom: 0; }
+  .item:hover { background: var(--panel-2); }
+  .item.sel { background: var(--accent-soft); }
+  .item .row { display: flex; align-items: center; gap: 8px; }
+  .item .title { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .meta { margin-top: 3px; display: flex; gap: 8px; color: var(--muted); font-size: 11px; flex-wrap: wrap; }
+  .flag { font-size: 10px; padding: 1px 6px; border-radius: 5px; background: var(--warn-soft); color: var(--warn); }
+  .flag.bad { background: var(--bad-soft); color: var(--bad); }
+  .section-title { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; padding: 10px 12px 6px; }
+  .empty, .errbox { border: 1px dashed var(--border); border-radius: var(--radius); padding: 34px; text-align: center; color: var(--muted); background: var(--panel); }
+  .errbox { border-color: #f2c4bf; background: #fff8f7; color: var(--bad); text-align: left; }
+  .field { display: flex; gap: 10px; padding: 5px 12px; }
+  .field .k { width: 74px; color: var(--muted); flex: none; font-size: 12px; }
+  .field .v { flex: 1; min-width: 0; word-break: break-word; }
+  .unit { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--border); }
+  .unit .role { width: 48px; flex: none; font-size: 11px; font-weight: 600; }
+  .unit .sub { flex: 1; min-width: 0; }
+  .unit .who { font-size: 11px; color: var(--muted); }
+  .ag { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-top: 1px solid var(--border); font-size: 12px; }
+  .ag .name { font-family: var(--mono); font-size: 11px; font-weight: 600; }
+  .ag .sig { margin-left: auto; color: var(--muted); font-size: 11px; white-space: nowrap; }
+  .banner { padding: 8px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 12px; background: var(--warn-soft); color: var(--warn); border: 1px solid #f1dc9a; }
+  .banner.bad { background: var(--bad-soft); border-color: #f2c4bf; color: var(--bad); }
+  /* Variant A: 3 columns */
+  .cols { display: grid; grid-template-columns: 300px 1fr 280px; gap: 12px; align-items: start; }
+  .cols > .card { min-height: 120px; }
+  /* Variant B: table + inline expansion */
+  .tbl { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .tbl th { text-align: left; font-size: 11px; color: var(--muted); font-weight: 600; padding: 8px 12px; background: var(--panel-2); border-bottom: 1px solid var(--border); }
+  .tbl td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .tbl tr.click { cursor: pointer; }
+  .tbl tr.click:hover td { background: var(--panel-2); }
+  .tbl tr.open td { background: var(--accent-soft); }
+  .detail-row td { padding: 0 12px 14px; background: var(--accent-soft); }
+  .units-inline { display: flex; gap: 6px; flex-wrap: wrap; }
+  .strip { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .strip .card { padding: 6px 10px; display: flex; align-items: center; gap: 6px; }
+  /* Variant C: lanes + bottom bar + drawer */
+  .lanes { display: grid; grid-template-columns: repeat(4, minmax(190px, 1fr)); gap: 10px; align-items: start; }
+  .lane { background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; min-height: 120px; }
+  .lane h3 { margin: 2px 4px 8px; font-size: 11px; font-weight: 700; color: var(--muted); display: flex; justify-content: space-between; }
+  .lane .card { padding: 9px 10px; margin-bottom: 8px; cursor: pointer; }
+  .lane .card.sel { outline: 2px solid var(--accent); }
+  .lane .fields { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .bottom-bar { border-top: 1px solid var(--border); background: #fff; padding: 8px 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .drawer { position: fixed; top: 0; right: 0; height: 100vh; width: 380px; background: #fff; border-left: 1px solid var(--border); box-shadow: -10px 0 30px rgba(16,24,40,.08); padding: 16px; overflow: auto; z-index: 5; }
+  .drawer h2 { font-size: 14px; margin: 0 0 10px; }
+  .drawer .x { position: absolute; top: 12px; right: 12px; border: 0; background: #eef1f5; width: 24px; height: 24px; border-radius: 6px; }
+  /* floating prototype bar */
+  .proto-bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); background: #111827; color: #fff; border-radius: 999px; padding: 6px 8px; display: flex; align-items: center; gap: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.25); z-index: 20; font-size: 12px; }
+  .proto-bar button { background: rgba(255,255,255,.12); color: #fff; border: 0; width: 26px; height: 26px; border-radius: 50%; }
+  .proto-bar .lbl { padding: 0 8px; min-width: 170px; text-align: center; }
+  .proto-bar select { background: rgba(255,255,255,.12); color: #fff; border: 0; border-radius: 999px; padding: 4px 8px; font: inherit; }
+  .proto-bar select option { color: #111827; }
+  @media (max-width: 1200px) {
+    .cols { grid-template-columns: 260px 1fr; }
+    .cols .aside { grid-column: 1 / -1; }
+    .lanes { grid-template-columns: repeat(2, minmax(190px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="proto-bar" id="proto-bar"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- fake data ----------
+  var ITEMS = [
+    { id: "WI-01", source: "jira:SSO-142", title: "登录超时", priority: "P0", status: "running",
+      note: "P0 且挡住三个客户", snapshotAt: "6 分钟前",
+      units: [
+        { id: "T-1", role: "设计", subject: "写超时处理设计稿", status: "completed", owner: "designer-1", ownerStatus: "inactive", lastActive: "8 分钟前", attempts: 0 },
+        { id: "T-2", role: "代码", subject: "修超时 + 跑测试", status: "in_progress", owner: "coder-1", ownerStatus: "running", lastActive: "17 分钟前", stuck: true, attempts: 0 },
+        { id: "T-3", role: "审查", subject: "审查超时修复", status: "pending", owner: null, blockedBy: ["T-2"], attempts: 0 }
+      ] },
+    { id: "WI-02", source: "gitlab:issue!87", title: "网关限流策略", priority: "P1", status: "awaiting",
+      note: "等你拍板设计方向", snapshotAt: "2 小时前",
+      units: [
+        { id: "T-4", role: "代码", subject: "实现限流策略", status: "completed", owner: "coder-2", ownerStatus: "inactive", lastActive: "3 分钟前", attempts: 0 },
+        { id: "T-5", role: "审查", subject: "审查限流实现", status: "pending", owner: null, attempts: 0 }
+      ] },
+    { id: "WI-03", source: "jira:OPS-9", title: "清理旧日志脚本", priority: "P2", status: "failed",
+      note: "文档子代失败，重试已用完", snapshotAt: "30 分钟前",
+      units: [
+        { id: "T-6", role: "文档", subject: "写清理脚本文档", status: "pending", owner: null, failed: true, attempts: 1 }
+      ] },
+    { id: "WI-04", source: "jira:SSO-150", title: "单点登出说明", priority: "P3", status: "running",
+      note: "刚收下，等拆单", snapshotAt: "5 分钟前",
+      units: [
+        { id: "T-7", role: "文档", subject: "写单点登出说明", status: "pending", owner: null, attempts: 0 }
+      ] }
+  ];
+
+  var AGENTS = [
+    { name: "designer-1", role: "设计", status: "inactive", lastActive: "8 分钟前", took: "2 分 12 秒", rounds: 2, tokens: 8.1 },
+    { name: "coder-1", role: "代码", status: "running", lastActive: "17 分钟前", stuck: true, took: "12 分 40 秒", rounds: 5, tokens: 24.6 },
+    { name: "coder-2", role: "代码", status: "inactive", lastActive: "3 分钟前", took: "6 分 08 秒", rounds: 3, tokens: 11.2 },
+    { name: "writer-1", role: "文档", status: "inactive", lastActive: "31 分钟前", failed: true, took: "4 分 02 秒", rounds: 2, tokens: 6.4 }
+  ];
+
+  var HOST = { cores: 8, cpu: "23%", mem: "6.4 / 32 GB", disk: "412 / 953 GB" };
+
+  // ---------- helpers ----------
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
+  function unitStatusText(u) {
+    if (u.failed) return "已失败（重试 1/1）";
+    if (u.status === "completed") return "完成";
+    if (u.status === "in_progress") return u.stuck ? "在跑 · 17 分钟无活动" : "在跑";
+    if (u.status === "pending") return u.owner ? "排队" : "待派";
+    return u.status;
+  }
+  function unitChip(u) {
+    var cls = u.failed ? "bad" : u.stuck ? "warn" : u.status === "in_progress" ? "run" : u.status === "completed" ? "ok" : "";
+    var dot = u.status === "in_progress" && !u.stuck ? '<span class="dot pulse"></span>' : "";
+    return '<span class="chip ' + cls + '">' + dot + esc(u.role) + " · " + esc(unitStatusText(u)) + "</span>";
+  }
+  function mismatch(item) {
+    var hasRunning = item.units.some(function (u) { return u.status === "in_progress"; });
+    return item.status === "running" && !hasRunning;
+  }
+  function flagged(item) { return item.units.some(function (u) { return u.stuck || u.failed; }); }
+  function itemFlags(item) {
+    var out = "";
+    if (mismatch(item)) out += '<span class="flag">工作项说在跑，名下没有在跑的单</span>';
+    if (flagged(item)) out += '<span class="flag">有一张单卡住/失败</span>';
+    return out;
+  }
+  function priClass(p) { return p === "P0" ? "p0" : p === "P1" ? "p1" : ""; }
+  function itemRow(item, selectedId, opts) {
+    opts = opts || {};
+    var running = item.units.filter(function (u) { return u.status === "in_progress"; }).length;
+    var done = item.units.filter(function (u) { return u.status === "completed"; }).length;
+    return '<div class="item' + (item.id === selectedId ? " sel" : "") + '" data-wi="' + item.id + '">' +
+      '<div class="row"><span class="tag ' + priClass(item.priority) + '">' + item.priority + "</span>" +
+      '<span class="title">' + esc(item.title) + '</span><span class="chip">' + esc(item.status) + "</span></div>" +
+      '<div class="meta"><span class="mono">' + esc(item.source) + "</span><span>执行单 " + item.units.length +
+      " · 完成 " + done + " · 在跑 " + running + "</span></div>" +
+      (opts.flags ? '<div class="meta">' + itemFlags(item) + "</div>" : "") + "</div>";
+  }
+  function detail(item) {
+    if (!item) return '<div class="empty" style="margin:12px">选一条任务看详情</div>';
+    var html = '<div class="section-title">任务详情</div>';
+    html += field("标题", esc(item.title) + ' <span class="tag ' + priClass(item.priority) + '">' + item.priority + "</span>");
+    html += field("来源", '<a href="#" onclick="return false" class="mono">' + esc(item.source) + "</a>");
+    html += field("状态", esc(item.status) + " · " + esc(item.statusText || ""));
+    html += field("快照", '<span class="small muted">' + esc(item.snapshotAt) + " 取回 · 只有名下还有活时才重拉</span>");
+    html += field("收下原因", esc(item.note));
+    html += '<div class="section-title">名下执行单</div>';
+    item.units.forEach(function (u) {
+      html += '<div class="unit"><span class="role">' + esc(u.role) + "</span>" +
+        '<div class="sub"><div>' + esc(u.subject) + "</div>" +
+        '<div class="who">' + (u.owner ? esc(u.owner) + " · " + esc(unitStatusText(u)) + " · 最后活动 " + esc(u.lastActive || "—") : "未派 · " + esc(unitStatusText(u))) + "</div></div>" +
+        unitChip(u) + "</div>";
+    });
+    return html;
+  }
+  function field(k, v) { return '<div class="field"><div class="k">' + esc(k) + "</div><div class=\"v\">" + v + "</div></div>"; }
+  function agentRows() {
+    var html = '<div class="section-title">子智能体</div>';
+    AGENTS.forEach(function (a) {
+      var cls = a.failed ? "bad" : a.stuck ? "warn" : a.status === "running" ? "run" : "ok";
+      var dot = a.status === "running" && !a.stuck ? '<span class="dot pulse"></span>' : "";
+      var sig = a.stuck ? "17 分钟无活动" : a.status === "running" ? "在跑" : a.failed ? "失败" : "已完成";
+      html += '<div class="ag"><span class="dot" style="background:' + (a.failed ? "var(--bad)" : a.stuck ? "var(--warn)" : a.status === "running" ? "var(--accent)" : "var(--ok)") + '"></span>' +
+        '<span class="name">' + esc(a.name) + "</span><span class=\"chip " + cls + "\">" + dot + esc(a.role) + " · " + esc(sig) + "</span>" +
+        '<span class="sig">' + esc(a.took) + " · " + a.rounds + " 轮 · " + a.tokens + "k tok</span></div>";
+    });
+    return html;
+  }
+  function hostBlock() {
+    return '<div class="section-title">本机（宿主口径，不是某个子智能体的）</div>' +
+      '<div class="small muted" style="padding:4px 12px 10px">CPU ' + HOST.cpu + " · 内存 " + HOST.mem + " · 磁盘 " + HOST.disk + " · " + HOST.cores + " 核</div>";
+  }
+  function topbar(scenario) {
+    var html = '<div class="topbar"><h1>工作台</h1><span class="chip">团队 · 当前会话的根</span>' +
+      '<span class="chip subtle">心跳 2 分钟前 · 每 10 分钟</span>';
+    if (scenario === "thinking") html += '<span class="chip run"><span class="dot pulse"></span>主脑正在想</span>';
+    if (scenario === "thinking") html += '<span class="chip subtle">计划：派 coder-1 做「修超时 + 跑测试」</span>';
+    html += "</div>";
+    return html;
+  }
+  function scenarioBanner(scenario) {
+    if (scenario === "failed") return '<div class="errbox">索引读取失败：<span class="mono">workbench-index</span> 投影在 seq 231 处失败。任务板仍照常显示 —— 索引与任务板是两个投影。“工作项与执行单”这块暂时只能看到任务板。</div>';
+    if (scenario === "empty") return '<div class="empty"><div style="font-weight:600;color:var(--text);margin-bottom:6px">还没有工作项</div><div>在主会话里说一句“把 Jira 里派给我的 P1 收进来”，主脑就会挑单、拆单，然后它们会出现在这里。</div></div>';
+    return "";
+  }
+
+  // ---------- variants ----------
+  function variantA(state) {
+    var sel = state.items.filter(function (i) { return i.id === state.selected; })[0];
+    return '<div class="body">' + scenarioBanner(state.scenario) +
+      (state.scenario === "empty" || state.scenario === "failed" ? "" :
+        '<div class="cols">' +
+          '<section class="card"><div class="section-title">个人任务列表</div>' +
+            state.items.map(function (i) { return itemRow(i, state.selected, { flags: true }); }).join("") + "</section>" +
+          '<section class="card">' + detail(sel) + "</section>" +
+          '<aside class="card aside">' + agentRows() + hostBlock() + "</aside>" +
+        "</div>") +
+      "</div>";
+  }
+  function variantB(state) {
+    var sel = state.items.filter(function (i) { return i.id === state.selected; })[0];
+    var header = '<h1>工作台</h1><span class="chip">团队 · 当前会话的根</span><span class="chip subtle">心跳 2 分钟前 · 每 10 分钟</span>' +
+      (state.scenario === "thinking" ? '<span class="chip run"><span class="dot pulse"></span>主脑正在想</span>' : "");
+    var strip = '<div class="strip">' + AGENTS.map(function (a) {
+      var cls = a.failed ? "bad" : a.stuck ? "warn" : a.status === "running" ? "run" : "ok";
+      var sig = a.stuck ? "17 分钟无活动" : a.status === "running" ? "在跑" : a.failed ? "失败" : "已完成";
+      return '<div class="card"><span class="name mono">' + esc(a.name) + '</span><span class="chip ' + cls + '">' + esc(sig) + "</span></div>";
+    }).join("") + '<div class="card"><span class="small muted">本机 CPU ' + HOST.cpu + " · 内存 " + HOST.mem + " · 盘 " + HOST.disk + "</span></div></div>";
+    var rows = state.items.map(function (i) {
+      var open = i.id === state.selected;
+      var r = '<tr class="click' + (open ? " open" : "") + '" data-wi="' + i.id + '"><td><span class="tag ' + priClass(i.priority) + '">' + i.priority + "</span></td>" +
+        '<td><div style="font-weight:600">' + esc(i.title) + '</div><div class="mono muted">' + esc(i.source) + "</div></td>" +
+        '<td><span class="chip">' + esc(i.status) + "</span> " + itemFlags(i) + "</td>" +
+        '<td><div class="units-inline">' + i.units.map(unitChip).join("") + "</div></td></tr>";
+      if (open) r += '<tr><td colspan="4" class="detail-row">' + detail(i) + "</td></tr>";
+      return r;
+    }).join("");
+    return '<div class="topbar">' + header + '</div><div class="body">' + scenarioBanner(state.scenario) +
+      (state.scenario === "empty" || state.scenario === "failed" ? "" :
+        strip + '<table class="tbl"><thead><tr><th style="width:52px">优先级</th><th>任务</th><th style="width:220px">状态</th><th>执行单</th></tr></thead><tbody>' + rows + "</tbody></table>") +
+      "</div>";
+  }
+  function variantC(state) {
+    var groups = [["待开工", "captured", "split"], ["进行中", "running"], ["待审", "awaiting"], ["已完成 / 失败", "done", "failed", "held"]];
+    var lanes = groups.map(function (g) {
+      var title = g[0], keys = g.slice(1);
+      var items = state.items.filter(function (i) { return keys.indexOf(i.status) >= 0; });
+      return '<div class="lane"><h3>' + esc(title) + "<span>" + items.length + "</span></h3>" +
+        items.map(function (i) {
+          return '<div class="card' + (i.id === state.selected ? " sel" : "") + '" data-wi="' + i.id + '">' +
+            '<div class="row" style="display:flex;gap:6px;align-items:center"><span class="tag ' + priClass(i.priority) + '">' + i.priority + '</span><span style="font-weight:600;flex:1">' + esc(i.title) + "</span></div>" +
+            '<div class="fields">' + i.units.map(unitChip).join("") + itemFlags(i) + "</div></div>";
+        }).join("") + "</div>";
+    }).join("");
+    var sel = state.items.filter(function (i) { return i.id === state.selected; })[0];
+    return '<div class="topbar"><h1>工作台</h1><span class="chip">团队 · 当前会话的根</span><span class="chip subtle">心跳 2 分钟前 · 每 10 分钟</span>' +
+      (state.scenario === "thinking" ? '<span class="chip run"><span class="dot pulse"></span>主脑正在想</span>' : "") + "</div>" +
+      '<div class="body">' + scenarioBanner(state.scenario) +
+      (state.scenario === "empty" || state.scenario === "failed" ? "" : '<div class="lanes">' + lanes + "</div>") + "</div>" +
+      '<div class="bottom-bar">' + AGENTS.map(function (a) {
+        var cls = a.failed ? "bad" : a.stuck ? "warn" : a.status === "running" ? "run" : "ok";
+        var sig = a.stuck ? "17 分钟无活动" : a.status === "running" ? "在跑" : a.failed ? "失败" : "已完成";
+        return '<span class="chip ' + cls + '"><span class="name mono">' + esc(a.name) + "</span> " + esc(sig) + " · " + a.took + " · " + a.tokens + "k</span>";
+      }).join("") + '<span class="chip subtle">本机 CPU ' + HOST.cpu + " · 内存 " + HOST.mem + " · 盘 " + HOST.disk + "</span></div>" +
+      (sel && state.scenario !== "empty" && state.scenario !== "failed" ? '<div class="drawer"><button class="x" data-close="1">×</button>' + detail(sel) + "</div>" : "");
+  }
+
+  // ---------- state & switcher ----------
+  var params = new URLSearchParams(location.search.slice(1) || (location.hash ? location.hash.slice(1) : ""));
+  var state = {
+    variant: (params.get("variant") || "A").toUpperCase(),
+    scenario: params.get("scenario") || "normal",
+    selected: params.get("item") || "WI-01",
+    items: ITEMS
+  };
+  if (["A", "B", "C"].indexOf(state.variant) < 0) state.variant = "A";
+
+  function render() {
+    var v = state.variant;
+    var html = v === "A" ? variantA(state) : v === "B" ? variantB(state) : variantC(state);
+    document.getElementById("app").innerHTML = '<div class="chrome"><aside class="rail">' +
+      '<div class="brand">DeepSeek Harness</div>' +
+      '<div class="r-item">会话</div><div class="r-item on">工作台</div><div class="r-item">插件</div><div class="r-item">设置</div>' +
+      '<div class="spacer"></div><div class="r-foot">原型 · 假数据</div></aside>' +
+      '<main class="main">' + html + "</main></div>";
+    renderBar();
+    bind();
+  }
+  function renderBar() {
+    var names = { A: "三栏", B: "表格 + 内联展开", C: "泳道 + 抽屉" };
+    var order = ["A", "B", "C"];
+    var i = order.indexOf(state.variant);
+    var bar = document.getElementById("proto-bar");
+    bar.innerHTML = '<button data-vprev="1" title="上一个">‹</button><span class="lbl">' + state.variant + " · " + names[state.variant] + "</span>" +
+      '<button data-vnext="1" title="下一个">›</button>' +
+      '<select id="scenario-sel">' +
+      [["normal", "正常"], ["thinking", "主脑正在想"], ["empty", "空"], ["failed", "索引失败"]].map(function (o) {
+        return '<option value="' + o[0] + '"' + (o[0] === state.scenario ? " selected" : "") + ">" + o[1] + "</option>";
+      }).join("") + "</select>";
+    bar.querySelector("[data-vprev]").onclick = function () { setVariant(order[(i + 2) % 3]); };
+    bar.querySelector("[data-vnext]").onclick = function () { setVariant(order[(i + 1) % 3]); };
+    bar.querySelector("#scenario-sel").onchange = function () { setScenario(this.value); };
+  }
+  function pushUrl() {
+    var p = new URLSearchParams(location.search);
+    p.set("variant", state.variant);
+    p.set("scenario", state.scenario);
+    if (state.selected) p.set("item", state.selected);
+    var q = p.toString();
+    try {
+      history.replaceState(null, "", location.pathname + "?" + q);
+    } catch (e) {
+      // file:// 下 history.replaceState 可能被浏览器拒绝；退回 hash。
+      try { location.hash = q; } catch (e2) { /* 原型：丢掉也无所谓 */ }
+    }
+  }
+  function setVariant(v) { state.variant = v; pushUrl(); render(); }
+  function setScenario(s) { state.scenario = s; pushUrl(); render(); }
+  function bind() {
+    document.querySelectorAll("[data-wi]").forEach(function (el) {
+      el.onclick = function () { state.selected = el.getAttribute("data-wi"); render(); };
+    });
+    var close = document.querySelector("[data-close]");
+    if (close) close.onclick = function () { state.selected = null; render(); };
+  }
+  document.addEventListener("keydown", function (e) {
+    var t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable || t.tagName === "SELECT")) return;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      var order = ["A", "B", "C"];
+      var i = order.indexOf(state.variant);
+      setVariant(order[(i + (e.key === "ArrowRight" ? 1 : 2)) % 3]);
+    }
+  });
+  render();
+})();
+</script>
+</body>
+</html>
