@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "多智能体协作工作台",
-    "description": "用整页看板管理 Jira 工作项、团队执行单和子智能体信号，并附带主脑与四种角色 preset。"
+    "title": "PCSW",
+    "description": "PCSW（多智能体协作工作台）：用 Apple 风格看板管理 Jira 工作项、团队执行单和子智能体信号，并附带主脑与四种角色 preset。"
   }
 }

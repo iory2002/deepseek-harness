@@ -1,6 +1,6 @@
-# Agent workbench
+# PCSW
 
-一个装进 DeepSeek Harness profile 的本地协作工作台 bundle：整页看板、主脑工具、四个角色 preset、Host 托管心跳，以及五张假 Jira 工单。面向单人本机使用，不包含多人身份、权限或共享写入。
+PCSW（Agent workbench）是一个装进 DeepSeek Harness profile 的本地协作工作台 bundle：整页看板、主脑工具、四个角色 preset、Host 托管心跳，以及五张假 Jira 工单。面向单人本机使用，不包含多人身份、权限或共享写入。界面按 Apple Human Interface Guidelines 设计，支持 375 / 768 / 1440 宽度和浅色、深色外观。
 
 ## 装了什么
 
@@ -10,7 +10,7 @@
 | 主脑 preset | `workbench-lead`：挂工作台工具、团队工具（由 profile 的 Team 模式开启）、`interrupt_agent` 和固定的 `allowedAgentPresets` |
 | 角色 preset | `wb-design` / `wb-code` / `wb-docs` / `wb-review` |
 | 派单卡 | `roles/wb-*.md`，由 `list_roles` 工具按文件扫描后交给主脑 |
-| 看板 | 侧栏「工作台」入口 + 四列泳道、详情抽屉、子智能体底栏 |
+| 看板 | 侧栏「PCSW」入口 + 四列泳道 / 列表视图、详情 sheet、子智能体与主机读数 |
 | 假 Jira | `jira-fixture.json` 中 5 张工单，以及同源演示看板 |
 
 ## 安装
@@ -26,7 +26,7 @@ pnpm dsh plugin --profile <name> add ./my-dev/agent-workbench
 ## 使用
 
 1. 新建会话并选择 `Workbench lead` preset。bundle 同时把新根会话的 Team 模式默认打开；团队任务工具会随 Team 模式挂给主脑和子智能体。
-2. 打开左侧的「工作台」。
+2. 打开左侧的「PCSW」。
 3. 对主脑说：「把 Jira 里我的 P1 收进来」。主脑会调用 `workbench_jira_list` 读取本地假工单，用 `workbench_item_set` 收下决定要做的工单，再拆成 `team_task` 派给角色。
 4. 子智能体完成后，主脑在会话里收到完成通知；Host 在有 `in_progress` 执行单时维护每 10 分钟一次的 `Workbench heartbeat` schedule，没有在跑执行单时删除它。
 

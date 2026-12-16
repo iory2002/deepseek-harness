@@ -2,7 +2,7 @@
   "name": "@local/agent-workbench",
   "version": "1.0.0",
   "private": true,
-  "description": "Agent workbench: a single-user work-item board, lead-only workbench tools, role presets, and a Host-managed heartbeat.",
+  "description": "PCSW (Agent workbench): a single-user work-item board, lead-only workbench tools, role presets, and a Host-managed heartbeat.",
   "type": "module",
   "exports": {
     ".": "./index.js",
