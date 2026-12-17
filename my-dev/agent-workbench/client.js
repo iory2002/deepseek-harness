@@ -32,7 +32,7 @@ window.__ModuleLoader__.load({
       refreshAria: '刷新宿主读数',
       refreshing: '正在刷新读数',
       retry: '重试',
-      demoBanner: '正在显示演示数据：本地 5 张假 Jira 工单，未写入会话索引。主脑收单后会自动切换到真实索引。',
+      demoBanner: '正在显示演示数据：本地 {count} 张假 Jira 工单，未写入会话索引。主脑收单后会自动切换到真实索引。',
       demoHiddenBanner: '演示数据已隐藏。打开开关即可重新查看。',
       heartbeatIdle: '心跳待机 · 每 {minutes} 分钟',
       heartbeatActive: '心跳 · 每 {minutes} 分钟',
@@ -55,6 +55,7 @@ window.__ModuleLoader__.load({
       metricAwaitingNone: '没有待审工作项',
       metricAgentsNote: '{count} 在跑',
       metricAgentsStuck: '{running} 在跑 · {stuck} 疑似卡住',
+      metricAgentsStuckOnly: '{count} 疑似卡住',
       metricAgentsNone: '暂无在跑子智能体',
       metricContextNote: '约占用',
       metricContextUnknown: '暂无读数',
@@ -64,8 +65,7 @@ window.__ModuleLoader__.load({
       lanesClosed: '已结束',
       laneEmpty: '暂无',
       boardTitle: '工作项',
-      boardSummary: '按优先级排序',
-      boardEmptySummary: '等待主脑收单',
+      boardEmptySummary: '暂无工作项',
       itemCount: '{count} 项',
       viewAria: '切换工作项视图',
       viewBoard: '看板',
@@ -162,7 +162,7 @@ window.__ModuleLoader__.load({
       refreshAria: 'Refresh host readings',
       refreshing: 'Refreshing readings',
       retry: 'Retry',
-      demoBanner: 'Showing demo data: five local fake Jira tickets that are not in the session index. Accept work with the lead and the board switches to the real index.',
+      demoBanner: 'Showing demo data: {count} local fake Jira tickets that are not in the session index. Accept work with the lead and the board switches to the real index.',
       demoHiddenBanner: 'Demo data is hidden. Turn the switch on to show it again.',
       heartbeatIdle: 'Heartbeat idle · every {minutes} min',
       heartbeatActive: 'Heartbeat · every {minutes} min',
@@ -185,6 +185,7 @@ window.__ModuleLoader__.load({
       metricAwaitingNone: 'Nothing awaiting review',
       metricAgentsNote: '{count} running',
       metricAgentsStuck: '{running} running · {stuck} stuck',
+      metricAgentsStuckOnly: '{count} stuck',
       metricAgentsNone: 'No subagents running',
       metricContextNote: 'Estimated',
       metricContextUnknown: 'No reading',
@@ -194,8 +195,7 @@ window.__ModuleLoader__.load({
       lanesClosed: 'Closed',
       laneEmpty: 'None',
       boardTitle: 'Work items',
-      boardSummary: 'Sorted by priority',
-      boardEmptySummary: 'Waiting for the lead',
+      boardEmptySummary: 'No work items',
       itemCount: '{count}',
       viewAria: 'Work item view',
       viewBoard: 'Board',
@@ -230,7 +230,7 @@ window.__ModuleLoader__.load({
       agentsEmpty: 'No subagents',
       agentsCount: '{count}',
       host: 'Host',
-      hostScope: 'Host machine · host-wide',
+      hostScope: 'Host-wide · not subagent usage',
       hostCpu: 'CPU',
       hostMemory: 'Memory',
       hostDisk: 'Disk',
@@ -293,7 +293,7 @@ window.__ModuleLoader__.load({
 
     const CSS = `
 .aw-page {
-  --pcs-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --pcs-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --pcs-text-large-title: 34px;
   --pcs-text-title: 28px;
   --pcs-text-headline: 17px;
@@ -319,6 +319,7 @@ window.__ModuleLoader__.load({
   --pcs-surface: #FFFFFF;
   --pcs-fill: #F5F5F7;
   --pcs-fill-hover: #EFEFF2;
+  --pcs-fill-active: #E8E8EC;
   --pcs-label: #1D1D1F;
   --pcs-label-secondary: rgba(60, 60, 67, 0.6);
   --pcs-label-tertiary: rgba(60, 60, 67, 0.42);
@@ -327,7 +328,6 @@ window.__ModuleLoader__.load({
   --pcs-accent: #0071E3;
   --pcs-accent-contrast: #FFFFFF;
   --pcs-accent-soft: color-mix(in srgb, #0071E3 10%, transparent);
-  --pcs-selected-fill: color-mix(in srgb, #0071E3 8%, #FFFFFF);
   --pcs-success: #248A3D;
   --pcs-warning: #A35200;
   --pcs-danger: #D70015;
@@ -358,31 +358,29 @@ window.__ModuleLoader__.load({
   -moz-osx-font-smoothing: grayscale;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  .aw-page {
-    --pcs-canvas: #000000;
-    --pcs-surface: #1C1C1E;
-    --pcs-fill: #2C2C2E;
-    --pcs-fill-hover: #3A3A3C;
-    --pcs-label: #F5F5F7;
-    --pcs-label-secondary: rgba(235, 235, 245, 0.6);
-    --pcs-label-tertiary: rgba(235, 235, 245, 0.38);
-    --pcs-separator: rgba(235, 235, 245, 0.18);
-    --pcs-hairline: rgba(235, 235, 245, 0.12);
-    --pcs-accent: #0A84FF;
-    --pcs-accent-contrast: #FFFFFF;
-    --pcs-accent-soft: color-mix(in srgb, #0A84FF 16%, transparent);
-    --pcs-selected-fill: color-mix(in srgb, #0A84FF 18%, #1C1C1E);
-    --pcs-success: #30D158;
-    --pcs-warning: #FF9F0A;
-    --pcs-danger: #FF453A;
-    --pcs-material: rgba(28, 28, 30, 0.78);
-    --pcs-seg-track: rgba(118, 118, 128, 0.24);
-    --pcs-seg-thumb: #636366;
-    --pcs-switch-off: rgba(120, 120, 128, 0.36);
-    --pcs-scrim: rgba(0, 0, 0, 0.6);
-    color-scheme: dark;
-  }
+body[data-ds-dark-theme] .aw-page {
+  --pcs-canvas: #000000;
+  --pcs-surface: #1C1C1E;
+  --pcs-fill: #2C2C2E;
+  --pcs-fill-hover: #3A3A3C;
+  --pcs-fill-active: #48484A;
+  --pcs-label: #F5F5F7;
+  --pcs-label-secondary: rgba(235, 235, 245, 0.6);
+  --pcs-label-tertiary: rgba(235, 235, 245, 0.38);
+  --pcs-separator: rgba(235, 235, 245, 0.18);
+  --pcs-hairline: rgba(235, 235, 245, 0.12);
+  --pcs-accent: #0A84FF;
+  --pcs-accent-contrast: #FFFFFF;
+  --pcs-accent-soft: color-mix(in srgb, #0A84FF 16%, transparent);
+  --pcs-success: #30D158;
+  --pcs-warning: #FF9F0A;
+  --pcs-danger: #FF453A;
+  --pcs-material: rgba(28, 28, 30, 0.78);
+  --pcs-seg-track: rgba(118, 118, 128, 0.24);
+  --pcs-seg-thumb: #636366;
+  --pcs-switch-off: rgba(120, 120, 128, 0.36);
+  --pcs-scrim: rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
 }
 @media (max-width: 1024px) {
   .aw-page { --pcs-gutter: 24px; }
@@ -622,7 +620,7 @@ window.__ModuleLoader__.load({
 .aw-subtitle {
   margin-top: 4px;
   color: var(--pcs-label-secondary);
-  font-size: var(--pcs-text-body);
+  font-size: var(--pcs-text-callout);
   line-height: var(--pcs-leading-body);
   overflow-wrap: anywhere;
 }
@@ -886,8 +884,8 @@ window.__ModuleLoader__.load({
 }
 .aw-section-title {
   color: var(--pcs-label);
-  font-size: var(--pcs-text-title);
-  font-weight: 700;
+  font-size: var(--pcs-text-headline);
+  font-weight: 600;
   letter-spacing: var(--pcs-tracking-heading);
   line-height: var(--pcs-leading-heading);
 }
@@ -986,18 +984,9 @@ window.__ModuleLoader__.load({
   background: var(--pcs-fill);
   color: var(--pcs-label);
   text-align: left;
-  transition: transform 200ms var(--pcs-ease);
 }
 .aw-card:last-child {
   margin-bottom: 0;
-}
-.aw-card:active {
-  transform: scale(0.97);
-}
-.aw-card[aria-current="true"] {
-  background: var(--pcs-selected-fill);
-  outline: 2px solid var(--pcs-accent);
-  outline-offset: -2px;
 }
 .aw-card-top {
   display: flex;
@@ -1134,7 +1123,6 @@ window.__ModuleLoader__.load({
   border-radius: var(--pcs-radius-inner);
   color: var(--pcs-label);
   text-align: left;
-  transition: transform 200ms var(--pcs-ease);
 }
 .aw-list-row + .aw-list-row::before {
   content: "";
@@ -1144,14 +1132,6 @@ window.__ModuleLoader__.load({
   left: 12px;
   height: 0.5px;
   background: var(--pcs-separator);
-}
-.aw-list-row:active {
-  transform: scale(0.97);
-}
-.aw-list-row[aria-current="true"] {
-  background: var(--pcs-selected-fill);
-  outline: 2px solid var(--pcs-accent);
-  outline-offset: -2px;
 }
 .aw-list-main {
   display: flex;
@@ -1705,14 +1685,8 @@ window.__ModuleLoader__.load({
   .aw-card:hover {
     background: var(--pcs-fill-hover);
   }
-  .aw-card[aria-current="true"]:hover {
-    background: var(--pcs-selected-fill);
-  }
   .aw-list-row:hover {
     background: var(--pcs-fill-hover);
-  }
-  .aw-list-row[aria-current="true"]:hover {
-    background: var(--pcs-selected-fill);
   }
   .aw-switch:hover {
     background: var(--pcs-fill);
@@ -1724,6 +1698,10 @@ window.__ModuleLoader__.load({
     background: var(--pcs-fill);
     text-decoration: none;
   }
+}
+.aw-card:active,
+.aw-list-row:active {
+  background: var(--pcs-fill-active);
 }
 
 @media (max-width: 640px) {
@@ -1894,8 +1872,6 @@ window.__ModuleLoader__.load({
   .aw-spin {
     animation: none !important;
   }
-  .aw-card:active,
-  .aw-list-row:active,
   .aw-btn:active,
   .aw-seg-btn:active,
   .aw-switch:active,
@@ -2596,6 +2572,7 @@ window.__ModuleLoader__.load({
       const demoAvailable = Array.isArray(hostState?.demo?.workItems)
         && Array.isArray(hostState?.demo?.tasks)
         && Array.isArray(hostState?.demo?.agents);
+      const demoCount = Array.isArray(hostState?.demo?.workItems) ? hostState.demo.workItems.length : 0;
       const showingDemo = showDemo && realItems.length === 0 && demoAvailable && projectionError === null;
       const items = showingDemo ? hostState.demo.workItems : realItems;
       const tasks = showingDemo ? buildDemoTasks(hostState.demo.tasks) : realTasks;
@@ -2745,20 +2722,17 @@ window.__ModuleLoader__.load({
           ? t('metricAgentsStuck', { running: runningAgents, stuck: stuckAgents })
           : t('metricAgentsNote', { count: runningAgents }))
         : (stuckAgents > 0
-          ? t('metricAgentsStuck', { running: 0, stuck: stuckAgents })
+          ? t('metricAgentsStuckOnly', { count: stuckAgents })
           : t('metricAgentsNone'));
       const contextNote = pressurePercent === null
         ? t('metricContextUnknown')
         : t('metricContextNote');
-      const boardSummary = items.length === 0
-        ? t('boardEmptySummary')
-        : t('boardSummary');
       const notices = [];
       if (demoAvailable && realItems.length === 0 && projectionError === null) {
         notices.push({
           key: 'demo',
           kind: 'demo',
-          text: showDemo ? t('demoBanner') : t('demoHiddenBanner'),
+          text: showDemo ? t('demoBanner', { count: demoCount }) : t('demoHiddenBanner'),
           toggle: true,
         });
       }
@@ -2820,7 +2794,6 @@ window.__ModuleLoader__.load({
           type: 'button',
           className: 'aw-card',
           'data-item': item.id,
-          'aria-current': selectedId === item.id ? 'true' : undefined,
           'aria-haspopup': 'dialog',
           onClick: (event) => openSheet(item.id, event.currentTarget),
         },
@@ -2859,7 +2832,6 @@ window.__ModuleLoader__.load({
           type: 'button',
           className: 'aw-list-row',
           'data-item': item.id,
-          'aria-current': selectedId === item.id ? 'true' : undefined,
           'aria-haspopup': 'dialog',
           onClick: (event) => openSheet(item.id, event.currentTarget),
         },
@@ -2912,7 +2884,7 @@ window.__ModuleLoader__.load({
             h('p', { className: 'aw-empty-text' }, t('emptyGuide')),
             demoAvailable && !showDemo && h('button', {
               type: 'button',
-              className: 'aw-btn aw-btn-primary',
+              className: 'aw-btn',
               onClick: () => setShowDemo(true),
             }, t('showDemoButton')));
         }
@@ -3171,7 +3143,6 @@ window.__ModuleLoader__.load({
         className: 'aw-page',
         'data-plugin': 'agent-workbench',
         'data-demo': showingDemo ? 'true' : 'false',
-        'data-drawer': selectedView === undefined ? 'false' : 'true',
         'data-sheet': selectedView === undefined ? 'false' : 'true',
         'data-view': view,
         'data-thinking': rootRow?.running === true ? 'true' : 'false',
@@ -3250,8 +3221,7 @@ window.__ModuleLoader__.load({
               h('section', { className: 'aw-section aw-board-section', 'aria-label': t('boardTitle') },
                 (items.length > 0 || projectionError !== null) && h('div', { className: 'aw-section-head' },
                   h('h2', { className: 'aw-section-title' }, t('boardTitle')),
-                  h('span', { className: 'aw-section-count' }, t('itemCount', { count: items.length })),
-                  h('span', { className: 'aw-section-note' }, boardSummary)),
+                  h('span', { className: 'aw-section-count' }, t('itemCount', { count: items.length }))),
                 renderBoard()),
               h('div', { className: 'aw-lower' },
                 h('section', { className: 'aw-section', 'aria-labelledby': 'aw-agents-title' },
