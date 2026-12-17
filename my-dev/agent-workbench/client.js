@@ -22,11 +22,9 @@ window.__ModuleLoader__.load({
 
     const ZH = {
       panel: 'PCSW',
-      title: 'PCSW',
-      team: '团队',
       noTeam: '尚无会话',
       brand: 'PCSW',
-      eyebrow: '多智能体协作工作台',
+      descriptor: '多智能体协作工作台',
       toolbarAria: 'PCSW 工具栏',
       refresh: '刷新读数',
       refreshAria: '刷新宿主读数',
@@ -40,9 +38,10 @@ window.__ModuleLoader__.load({
       heartbeatNever: '尚未投递',
       heartbeatUnavailable: '心跳服务不可用',
       thinking: '主脑正在想',
-      plan: '计划',
       planMode: '计划模式',
-      contextPercent: '{percent}%',
+      planProgress: '计划 {done}/{total}',
+      planMoreActive: '另有 {count} 项进行中',
+      contextUnit: '%',
       contextUnknown: '—',
       overview: 'PCSW 概览',
       metricRunning: '进行中',
@@ -152,11 +151,9 @@ window.__ModuleLoader__.load({
 
     const EN = {
       panel: 'PCSW',
-      title: 'PCSW',
-      team: 'Team',
       noTeam: 'No session yet',
       brand: 'PCSW',
-      eyebrow: 'Multi-agent workbench',
+      descriptor: 'Multi-agent workbench',
       toolbarAria: 'PCSW toolbar',
       refresh: 'Refresh readings',
       refreshAria: 'Refresh host readings',
@@ -170,9 +167,10 @@ window.__ModuleLoader__.load({
       heartbeatNever: 'Not delivered yet',
       heartbeatUnavailable: 'Heartbeat service unavailable',
       thinking: 'Lead is thinking',
-      plan: 'Plan',
       planMode: 'Plan mode',
-      contextPercent: '{percent}%',
+      planProgress: 'Plan {done}/{total}',
+      planMoreActive: '{count} more in progress',
+      contextUnit: '%',
       contextUnknown: '—',
       overview: 'PCSW overview',
       metricRunning: 'In progress',
@@ -303,7 +301,7 @@ window.__ModuleLoader__.load({
   --pcs-text-footnote: 13px;
   --pcs-text-caption: 12px;
   --pcs-leading-heading: 1.2;
-  --pcs-leading-body: 1.47;
+  --pcs-leading-body: 1.6;
   --pcs-tracking-heading: -0.02em;
   --pcs-space-1: 8px;
   --pcs-space-2: 16px;
@@ -338,6 +336,7 @@ window.__ModuleLoader__.load({
   --pcs-scrim: rgba(0, 0, 0, 0.32);
   --pcs-shadow-floating: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
   --pcs-shadow-sheet: 0 -1px 2px rgba(0, 0, 0, 0.04), 0 -8px 24px rgba(0, 0, 0, 0.06);
+  --pcs-shadow-inspector: 0 1px 2px rgba(0, 0, 0, 0.04), -12px 0 28px rgba(0, 0, 0, 0.10);
   --pcs-gutter: 32px;
   --pcs-nav-pad-top: max(8px, calc(var(--dsh-frame-top-clearance, 0px) - var(--dsh-windows-titlebar-height, 0px) + 8px));
   --pcs-nav-height: calc(var(--pcs-nav-pad-top) + 52px);
@@ -437,20 +436,36 @@ body[data-ds-dark-theme] .aw-page {
   left: 0;
   z-index: 30;
   padding: var(--pcs-nav-pad-top) var(--pcs-gutter) 8px;
+}
+.aw-nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
   border-bottom: 0.5px solid var(--pcs-hairline);
   background: var(--pcs-material);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
+  opacity: 0;
+  transition: opacity 200ms var(--pcs-ease);
+  pointer-events: none;
+}
+.aw-page[data-nav-scrolled="true"] .aw-nav::before {
+  opacity: 1;
 }
 .aw-nav-inner {
+  position: relative;
+  z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px;
   width: 100%;
   max-width: 1120px;
   height: 44px;
   margin: 0 auto;
+  container-type: inline-size;
+  container-name: nav;
 }
 .aw-brand {
   display: inline-flex;
@@ -473,7 +488,6 @@ body[data-ds-dark-theme] .aw-page {
   color: var(--pcs-label);
   font-size: var(--pcs-text-headline);
   font-weight: 600;
-  letter-spacing: var(--pcs-tracking-heading);
   line-height: var(--pcs-leading-heading);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -482,6 +496,30 @@ body[data-ds-dark-theme] .aw-page {
   display: flex;
   justify-content: center;
   min-width: 0;
+}
+.aw-nav-title {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--pcs-label);
+  font-size: var(--pcs-text-headline);
+  font-weight: 600;
+  line-height: var(--pcs-leading-heading);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 200ms var(--pcs-ease), transform 200ms var(--pcs-ease);
+  pointer-events: none;
+}
+.aw-page[data-nav-title="true"] .aw-nav-title {
+  opacity: 1;
+  transform: translateY(0);
+}
+@container nav (max-width: 590px) {
+  .aw-nav-title {
+    display: none;
+  }
 }
 .aw-nav-actions {
   display: flex;
@@ -563,6 +601,7 @@ body[data-ds-dark-theme] .aw-page {
 .aw-btn-refresh {
   gap: 8px;
   padding: 0 14px;
+  border-color: var(--pcs-hairline);
   color: var(--pcs-label-secondary);
 }
 .aw-refresh-label {
@@ -581,6 +620,7 @@ body[data-ds-dark-theme] .aw-page {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scroll-padding-top: calc(var(--pcs-nav-height) + 8px);
   scrollbar-width: thin;
 }
 .aw-content {
@@ -601,6 +641,10 @@ body[data-ds-dark-theme] .aw-page {
 .aw-hero-main {
   min-width: 0;
 }
+.aw-hero-main--pending {
+  flex: 1 1 auto;
+  align-self: stretch;
+}
 .aw-eyebrow {
   color: var(--pcs-label-secondary);
   font-size: var(--pcs-text-caption);
@@ -610,19 +654,24 @@ body[data-ds-dark-theme] .aw-page {
   text-transform: uppercase;
 }
 .aw-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   margin-top: 4px;
   color: var(--pcs-label);
   font-size: var(--pcs-text-large-title);
   font-weight: 700;
   letter-spacing: var(--pcs-tracking-heading);
   line-height: var(--pcs-leading-heading);
+  overflow-wrap: break-word;
 }
 .aw-subtitle {
   margin-top: 4px;
   color: var(--pcs-label-secondary);
   font-size: var(--pcs-text-callout);
   line-height: var(--pcs-leading-body);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .aw-hero-meta {
   display: flex;
@@ -677,6 +726,20 @@ body[data-ds-dark-theme] .aw-page {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.aw-plan-rail {
+  flex: none;
+  width: 72px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--pcs-radius-pill);
+  background: var(--pcs-seg-track);
+}
+.aw-plan-rail-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--pcs-accent);
+}
 
 .aw-overview {
   margin-bottom: var(--pcs-space-4);
@@ -700,15 +763,6 @@ body[data-ds-dark-theme] .aw-page {
   padding: 16px;
   border-radius: var(--pcs-radius-inner);
 }
-.aw-metric + .aw-metric::before {
-  content: "";
-  position: absolute;
-  top: 16px;
-  bottom: 16px;
-  left: 0;
-  width: 0.5px;
-  background: var(--pcs-separator);
-}
 .aw-metric-label {
   display: flex;
   align-items: center;
@@ -730,6 +784,9 @@ body[data-ds-dark-theme] .aw-page {
 .aw-metric[data-tone="warn"] .aw-metric-dot {
   background: var(--pcs-warning);
 }
+.aw-metric[data-tone="danger"] .aw-metric-dot {
+  background: var(--pcs-danger);
+}
 .aw-metric-value {
   color: var(--pcs-label);
   font-size: var(--pcs-text-title);
@@ -737,15 +794,28 @@ body[data-ds-dark-theme] .aw-page {
   font-variant-numeric: tabular-nums;
   letter-spacing: var(--pcs-tracking-heading);
   line-height: var(--pcs-leading-heading);
+  animation: aw-fade-in 400ms var(--pcs-ease) both;
 }
 .aw-metric[data-tone="accent"] .aw-metric-value {
   color: var(--pcs-accent);
+}
+.aw-metric[data-value-tone="warn"] .aw-metric-value {
+  color: var(--pcs-warning);
+}
+.aw-metric[data-value-tone="danger"] .aw-metric-value {
+  color: var(--pcs-danger);
+}
+.aw-metric-unit {
+  margin-left: 1px;
+  font-size: var(--pcs-text-subheadline);
+  font-weight: 600;
+  letter-spacing: 0;
 }
 .aw-metric-note {
   color: var(--pcs-label-secondary);
   font-size: var(--pcs-text-caption);
   line-height: var(--pcs-leading-heading);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   text-wrap: balance;
 }
 
@@ -796,7 +866,7 @@ body[data-ds-dark-theme] .aw-page {
   color: var(--pcs-label-secondary);
   font-size: var(--pcs-text-callout);
   line-height: var(--pcs-leading-body);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .aw-notice-actions {
   display: flex;
@@ -875,6 +945,9 @@ body[data-ds-dark-theme] .aw-page {
 .aw-board-section {
   margin-top: 0;
 }
+.aw-view {
+  animation: aw-fade-in 160ms var(--pcs-ease) both;
+}
 .aw-section-head {
   display: flex;
   align-items: baseline;
@@ -886,7 +959,6 @@ body[data-ds-dark-theme] .aw-page {
   color: var(--pcs-label);
   font-size: var(--pcs-text-headline);
   font-weight: 600;
-  letter-spacing: var(--pcs-tracking-heading);
   line-height: var(--pcs-leading-heading);
 }
 .aw-section-count {
@@ -894,6 +966,7 @@ body[data-ds-dark-theme] .aw-page {
   align-items: center;
   min-height: 24px;
   padding: 0 10px;
+  border: 0.5px solid var(--pcs-hairline);
   border-radius: var(--pcs-radius-pill);
   background: var(--pcs-fill);
   color: var(--pcs-label-secondary);
@@ -907,6 +980,19 @@ body[data-ds-dark-theme] .aw-page {
   font-size: var(--pcs-text-footnote);
   line-height: var(--pcs-leading-body);
 }
+.aw-demo-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 10px;
+  border-radius: var(--pcs-radius-pill);
+  background: var(--pcs-accent-soft);
+  color: var(--pcs-accent);
+  font-size: var(--pcs-text-caption);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
 .aw-lanes {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -915,10 +1001,6 @@ body[data-ds-dark-theme] .aw-page {
 }
 .aw-lane {
   min-width: 0;
-  padding: var(--pcs-space-1);
-  border: 0.5px solid var(--pcs-separator);
-  border-radius: var(--pcs-radius-group);
-  background: var(--pcs-surface);
 }
 .aw-lane-head {
   display: flex;
@@ -935,7 +1017,6 @@ body[data-ds-dark-theme] .aw-page {
   color: var(--pcs-label);
   font-size: var(--pcs-text-subheadline);
   font-weight: 600;
-  letter-spacing: var(--pcs-tracking-heading);
   line-height: var(--pcs-leading-heading);
 }
 .aw-lane-count {
@@ -980,10 +1061,12 @@ body[data-ds-dark-theme] .aw-page {
   min-height: 44px;
   margin: 0 0 var(--pcs-space-1);
   padding: var(--pcs-space-2);
+  border: 0.5px solid var(--pcs-hairline);
   border-radius: var(--pcs-radius-inner);
-  background: var(--pcs-fill);
+  background: var(--pcs-surface);
   color: var(--pcs-label);
   text-align: left;
+  animation: aw-fade-in 160ms var(--pcs-ease) both;
 }
 .aw-card:last-child {
   margin-bottom: 0;
@@ -1004,7 +1087,7 @@ body[data-ds-dark-theme] .aw-page {
   padding: 0 8px;
   border: 0.5px solid var(--pcs-hairline);
   border-radius: var(--pcs-radius-pill);
-  background: var(--pcs-surface);
+  background: var(--pcs-fill);
   color: var(--pcs-label-secondary);
   font-size: var(--pcs-text-caption);
   font-weight: 600;
@@ -1039,12 +1122,15 @@ body[data-ds-dark-theme] .aw-page {
   white-space: nowrap;
 }
 .aw-card-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   color: var(--pcs-label);
   font-size: var(--pcs-text-subheadline);
   font-weight: 600;
-  letter-spacing: var(--pcs-tracking-heading);
-  line-height: var(--pcs-leading-heading);
-  overflow-wrap: anywhere;
+  line-height: 1.35;
+  overflow-wrap: break-word;
 }
 .aw-flags {
   display: flex;
@@ -1082,7 +1168,7 @@ body[data-ds-dark-theme] .aw-page {
   padding: 0 8px;
   overflow: hidden;
   border-radius: var(--pcs-radius-pill);
-  background: var(--pcs-surface);
+  background: var(--pcs-fill);
   color: var(--pcs-label-secondary);
   font-size: var(--pcs-text-caption);
   font-weight: 600;
@@ -1123,6 +1209,7 @@ body[data-ds-dark-theme] .aw-page {
   border-radius: var(--pcs-radius-inner);
   color: var(--pcs-label);
   text-align: left;
+  animation: aw-fade-in 160ms var(--pcs-ease) both;
 }
 .aw-list-row + .aw-list-row::before {
   content: "";
@@ -1144,9 +1231,8 @@ body[data-ds-dark-theme] .aw-page {
   color: var(--pcs-label);
   font-size: var(--pcs-text-subheadline);
   font-weight: 600;
-  letter-spacing: var(--pcs-tracking-heading);
-  line-height: var(--pcs-leading-heading);
-  overflow-wrap: anywhere;
+  line-height: 1.35;
+  overflow-wrap: break-word;
 }
 .aw-list-meta {
   display: flex;
@@ -1183,6 +1269,15 @@ body[data-ds-dark-theme] .aw-page {
   background: var(--pcs-surface);
   text-align: center;
 }
+body[data-ds-dark-theme] .aw-page .aw-group,
+body[data-ds-dark-theme] .aw-page .aw-empty,
+body[data-ds-dark-theme] .aw-page .aw-notice:not([data-kind="error"]) {
+  border-color: transparent;
+}
+body[data-ds-dark-theme] .aw-page .aw-sheet .aw-group,
+body[data-ds-dark-theme] .aw-page .aw-inspector .aw-group {
+  border-color: var(--pcs-hairline);
+}
 .aw-empty-icon {
   display: grid;
   place-items: center;
@@ -1197,7 +1292,6 @@ body[data-ds-dark-theme] .aw-page {
   color: var(--pcs-label);
   font-size: var(--pcs-text-headline);
   font-weight: 600;
-  letter-spacing: var(--pcs-tracking-heading);
   line-height: var(--pcs-leading-heading);
 }
 .aw-empty-text {
@@ -1205,32 +1299,110 @@ body[data-ds-dark-theme] .aw-page {
   color: var(--pcs-label-secondary);
   font-size: var(--pcs-text-body);
   line-height: var(--pcs-leading-body);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .aw-empty .aw-btn {
   margin-top: 8px;
 }
-.aw-loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  min-height: 320px;
-  color: var(--pcs-label-secondary);
-  font-size: var(--pcs-text-subheadline);
-  line-height: var(--pcs-leading-body);
+.aw-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
-.aw-spinner {
-  width: 24px;
+.aw-skel {
+  display: block;
+  border-radius: 8px;
+  background: var(--pcs-hairline);
+  animation: aw-skel-pulse 1.4s ease-in-out infinite;
+}
+.aw-skel-overview {
+  margin-bottom: var(--pcs-space-4);
+}
+.aw-skel-label {
+  width: 64px;
+  height: 14px;
+  border-radius: 4px;
+}
+.aw-skel-value {
+  width: 72px;
+  height: 30px;
+  border-radius: 8px;
+}
+.aw-skel-note {
+  width: 120px;
+  height: 12px;
+  border-radius: 4px;
+}
+.aw-skel-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: var(--pcs-space-2);
+}
+.aw-skel-heading {
+  width: 88px;
+  height: 17px;
+  border-radius: 6px;
+}
+.aw-skel-count {
+  width: 40px;
   height: 24px;
-  border: 2px solid var(--pcs-fill-hover);
-  border-top-color: var(--pcs-accent);
-  border-radius: 50%;
-  animation: aw-spin 900ms linear infinite;
+  border-radius: var(--pcs-radius-pill);
+}
+.aw-skel-lane {
+  min-width: 0;
+}
+.aw-skel-lane-title {
+  width: 72px;
+  height: 15px;
+  border-radius: 5px;
+}
+.aw-skel-lane-count {
+  width: 16px;
+  height: 14px;
+  border-radius: 4px;
+}
+.aw-skel-card {
+  height: 148px;
+  margin-bottom: 8px;
+  border-radius: var(--pcs-radius-inner);
+}
+.aw-skel-card + .aw-skel-card {
+  height: 112px;
+  margin-bottom: 0;
+}
+.aw-skel-title {
+  width: min(360px, 72%);
+  height: 36px;
+  border-radius: 8px;
+}
+.aw-skel-meta {
+  width: 180px;
+  height: 14px;
+  border-radius: 4px;
 }
 .aw-spin {
   animation: aw-spin 900ms linear infinite;
+}
+
+.aw-body {
+  min-width: 0;
+}
+.aw-body > .aw-board-section {
+  min-width: 0;
+}
+.aw-skel-board {
+  min-width: 0;
+}
+.aw-skel-rail {
+  display: none;
 }
 
 .aw-lower {
@@ -1239,6 +1411,8 @@ body[data-ds-dark-theme] .aw-page {
   align-items: start;
   gap: var(--pcs-space-4);
   margin-top: var(--pcs-space-5);
+  min-width: 0;
+  container-type: inline-size;
 }
 .aw-lower .aw-section {
   min-width: 0;
@@ -1278,6 +1452,10 @@ body[data-ds-dark-theme] .aw-page {
   background: var(--pcs-fill);
   color: var(--pcs-label-secondary);
 }
+.aw-agent-row[data-state="running"] .aw-agent-icon {
+  background: var(--pcs-accent-soft);
+  color: var(--pcs-accent);
+}
 .aw-agent-main {
   display: flex;
   flex: 1;
@@ -1297,7 +1475,6 @@ body[data-ds-dark-theme] .aw-page {
   color: var(--pcs-label);
   font-size: var(--pcs-text-subheadline);
   font-weight: 600;
-  letter-spacing: var(--pcs-tracking-heading);
   line-height: var(--pcs-leading-heading);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1317,7 +1494,7 @@ body[data-ds-dark-theme] .aw-page {
   color: var(--pcs-label-secondary);
   font-size: var(--pcs-text-caption);
   line-height: 1.35;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .aw-agent-metrics {
   display: flex;
@@ -1381,12 +1558,26 @@ body[data-ds-dark-theme] .aw-page {
   line-height: var(--pcs-leading-heading);
 }
 .aw-host-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+  text-align: right;
+}
+.aw-host-value-main {
   color: var(--pcs-label);
   font-size: var(--pcs-text-footnote);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: var(--pcs-leading-heading);
-  text-align: right;
+}
+.aw-host-value-sub {
+  color: var(--pcs-label-secondary);
+  font-size: var(--pcs-text-caption);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
 }
 .aw-host-bar {
   grid-column: 1 / -1;
@@ -1400,6 +1591,12 @@ body[data-ds-dark-theme] .aw-page {
   height: 100%;
   border-radius: inherit;
   background: var(--pcs-accent);
+}
+.aw-host-row[data-tone="warn"] .aw-host-value-main {
+  color: var(--pcs-warning);
+}
+.aw-host-row[data-tone="warn"] .aw-host-bar-fill {
+  background: var(--pcs-warning);
 }
 
 .aw-sheet-layer {
@@ -1479,7 +1676,7 @@ body[data-ds-dark-theme] .aw-page {
   font-weight: 700;
   letter-spacing: var(--pcs-tracking-heading);
   line-height: var(--pcs-leading-heading);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .aw-icon-btn {
   display: inline-flex;
@@ -1561,7 +1758,7 @@ body[data-ds-dark-theme] .aw-page {
   color: var(--pcs-label);
   font-size: var(--pcs-text-subheadline);
   line-height: var(--pcs-leading-body);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .aw-link {
   display: inline-flex;
@@ -1589,7 +1786,6 @@ body[data-ds-dark-theme] .aw-page {
   color: var(--pcs-label);
   font-size: var(--pcs-text-headline);
   font-weight: 600;
-  letter-spacing: var(--pcs-tracking-heading);
   line-height: var(--pcs-leading-heading);
 }
 .aw-subhead-count {
@@ -1641,16 +1837,15 @@ body[data-ds-dark-theme] .aw-page {
   color: var(--pcs-label);
   font-size: var(--pcs-text-subheadline);
   font-weight: 600;
-  letter-spacing: var(--pcs-tracking-heading);
-  line-height: var(--pcs-leading-heading);
-  overflow-wrap: anywhere;
+  line-height: 1.35;
+  overflow-wrap: break-word;
 }
 .aw-task-desc {
   margin-top: 8px;
   color: var(--pcs-label-secondary);
   font-size: var(--pcs-text-footnote);
   line-height: var(--pcs-leading-body);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .aw-task-meta {
   display: flex;
@@ -1672,6 +1867,42 @@ body[data-ds-dark-theme] .aw-page {
   background: var(--pcs-surface);
 }
 
+.aw-inspector {
+  position: absolute;
+  top: calc(var(--pcs-nav-height) + 8px);
+  right: var(--pcs-gutter);
+  bottom: 16px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  max-width: calc(100% - 2 * var(--pcs-gutter));
+  overflow: hidden;
+  border: 0.5px solid var(--pcs-separator);
+  border-radius: var(--pcs-radius-group);
+  background: var(--pcs-surface);
+  box-shadow: var(--pcs-shadow-inspector);
+  animation: aw-inspector-in 200ms var(--pcs-ease) both;
+}
+.aw-inspector .aw-sheet-head {
+  gap: 12px;
+  padding: 16px 16px 16px;
+}
+.aw-inspector .aw-sheet-title {
+  font-size: 24px;
+}
+.aw-inspector .aw-sheet-body {
+  padding: 0 16px 16px;
+}
+.aw-inspector .aw-sheet-foot {
+  padding: 16px 16px;
+}
+.aw-inspector .aw-field {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 12px;
+}
+
 @media (hover: hover) {
   .aw-btn:hover {
     background: var(--pcs-fill-hover);
@@ -1688,6 +1919,11 @@ body[data-ds-dark-theme] .aw-page {
   .aw-list-row:hover {
     background: var(--pcs-fill-hover);
   }
+  .aw-card:hover .aw-priority,
+  .aw-card:hover .aw-task-chip,
+  .aw-list-row:hover .aw-priority {
+    background: var(--pcs-surface);
+  }
   .aw-switch:hover {
     background: var(--pcs-fill);
   }
@@ -1703,6 +1939,11 @@ body[data-ds-dark-theme] .aw-page {
 .aw-list-row:active {
   background: var(--pcs-fill-active);
 }
+.aw-card:active .aw-priority,
+.aw-card:active .aw-task-chip,
+.aw-list-row:active .aw-priority {
+  background: var(--pcs-surface);
+}
 
 @media (max-width: 640px) {
   .aw-refresh-label {
@@ -1711,6 +1952,9 @@ body[data-ds-dark-theme] .aw-page {
   .aw-btn-refresh {
     width: 44px;
     padding: 0;
+  }
+  .aw-nav-title {
+    display: none;
   }
 }
 @media (max-width: 360px) {
@@ -1733,9 +1977,6 @@ body[data-ds-dark-theme] .aw-page {
 @container (max-width: 800px) {
   .aw-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .aw-metric:nth-child(3)::before {
-    display: none;
   }
   .aw-metric:nth-child(n + 3)::after {
     content: "";
@@ -1821,9 +2062,6 @@ body[data-ds-dark-theme] .aw-page {
   .aw-metrics {
     grid-template-columns: minmax(0, 1fr);
   }
-  .aw-metric + .aw-metric::before {
-    display: none;
-  }
   .aw-metric + .aw-metric::after {
     content: "";
     position: absolute;
@@ -1832,6 +2070,51 @@ body[data-ds-dark-theme] .aw-page {
     left: 16px;
     height: 0.5px;
     background: var(--pcs-separator);
+  }
+}
+
+@media (min-width: 1800px) {
+  .aw-content {
+    max-width: 1432px;
+  }
+  .aw-nav-inner {
+    max-width: 1432px;
+  }
+  .aw-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    align-items: start;
+    gap: var(--pcs-space-4);
+  }
+  .aw-body > .aw-lower {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--pcs-space-4);
+    margin-top: 0;
+    position: sticky;
+    /* Sticky insets resolve against the scroll content box, which already
+       starts below the nav plus its 24px gap; 0 pins the rail there. */
+    top: 0;
+    max-height: calc(100vh - var(--dsh-windows-titlebar-height, 0px) - var(--pcs-nav-height) - 40px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .aw-skel-rail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pcs-space-4);
+    min-width: 0;
+  }
+  .aw-skel-rail-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+  }
+  .aw-skel-rail-row {
+    height: 44px;
+    border-radius: var(--pcs-radius-inner);
   }
 }
 
@@ -1868,8 +2151,8 @@ body[data-ds-dark-theme] .aw-page {
     transition-duration: 0.001ms !important;
   }
   .aw-live-dot,
-  .aw-spinner,
-  .aw-spin {
+  .aw-spin,
+  .aw-skel {
     animation: none !important;
   }
   .aw-btn:active,
@@ -1880,10 +2163,11 @@ body[data-ds-dark-theme] .aw-page {
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .aw-nav {
+  .aw-nav::before {
     background: var(--pcs-surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+    opacity: 1;
   }
 }
 
@@ -1893,6 +2177,10 @@ body[data-ds-dark-theme] .aw-page {
 }
 @keyframes aw-spin {
   to { transform: rotate(360deg); }
+}
+@keyframes aw-skel-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
 }
 @keyframes aw-fade-in {
   from { opacity: 0; }
@@ -1909,6 +2197,10 @@ body[data-ds-dark-theme] .aw-page {
 @keyframes aw-sheet-out {
   from { opacity: 1; transform: translateY(0); }
   to { opacity: 0; transform: translateY(32px); }
+}
+@keyframes aw-inspector-in {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 `;
 
@@ -1950,6 +2242,21 @@ body[data-ds-dark-theme] .aw-page {
       { id: 'awaiting', label: 'lanesAwaiting', statuses: ['awaiting'] },
       { id: 'closed', label: 'lanesClosed', statuses: ['done', 'failed', 'held'] },
     ];
+    /** Ascending display rank for agent rows; terminal rows share the last rank. */
+    const AGENT_SORT_RANK = { running: 0, stuck: 1, inactive: 2, completed: 3, failed: 3 };
+    /** Context occupancy thresholds, compared against the rounded percentage. */
+    const CONTEXT_WARN_PERCENT = 75;
+    const CONTEXT_DANGER_PERCENT = 90;
+    /** Host reading warning threshold, compared against the shown percentage. */
+    const HOST_WARN_PERCENT = 85;
+    /** Placeholder counts for the loading skeleton: four metrics and four lanes. */
+    const SKELETON_METRICS = [0, 1, 2, 3];
+    const SKELETON_LANES = [0, 1, 2, 3];
+    /** Viewport query for the overlay inspector; below it the modal sheet stays. */
+    const INSPECTOR_QUERY = '(min-width: 1100px)';
+    /** Placeholder groups and rows for the wide-layout rail skeleton. */
+    const SKELETON_RAIL = [0, 1];
+    const SKELETON_RAIL_ROWS = [0, 1, 2, 3];
 
     /**
      * Read a message from a thrown or Remote error.
@@ -2235,6 +2542,17 @@ body[data-ds-dark-theme] .aw-page {
     }
 
     /**
+     * Order agent rows for display: running, stuck, inactive, then terminal rows.
+     * @param {object[]} agents - normalized agent rows.
+     * @returns {object[]} a new array; equal ranks keep the incoming order.
+     */
+    function sortAgents(agents) {
+      return agents.slice().sort((left, right) => (
+        (AGENT_SORT_RANK[left.status] ?? 2) - (AGENT_SORT_RANK[right.status] ?? 2)
+      ));
+    }
+
+    /**
      * Describe one execution task against its owner.
      * @param {object} task - team task.
      * @param {{byId: Map<string, object>, byName: Map<string, object>}} agents - agent indexes.
@@ -2434,14 +2752,22 @@ body[data-ds-dark-theme] .aw-page {
       const [showDemo, setShowDemo] = useState(true);
       const [selectedId, setSelectedId] = useState(null);
       const [sheetClosing, setSheetClosing] = useState(false);
+      const [inspectorMode, setInspectorMode] = useState(() => (
+        typeof window.matchMedia === 'function' && window.matchMedia(INSPECTOR_QUERY).matches
+      ));
       const [view, setView] = useState('board');
       const [refreshTick, setRefreshTick] = useState(0);
       const [refreshing, setRefreshing] = useState(false);
+      const [navScrolled, setNavScrolled] = useState(false);
+      const [navTitleShown, setNavTitleShown] = useState(false);
       const closeRef = useRef(null);
       const sheetRef = useRef(null);
       const navRef = useRef(null);
       const scrollRef = useRef(null);
+      const heroTitleRef = useRef(null);
       const triggerRef = useRef(null);
+      const triggerIdRef = useRef(null);
+      const detailBodyRef = useRef(null);
       const closeTimerRef = useRef(null);
 
       useEffect(() => {
@@ -2498,6 +2824,15 @@ body[data-ds-dark-theme] .aw-page {
         }
       }, []);
 
+      useEffect(() => {
+        if (typeof window.matchMedia !== 'function') return undefined;
+        const query = window.matchMedia(INSPECTOR_QUERY);
+        const onChange = (event) => setInspectorMode(event.matches);
+        setInspectorMode(query.matches);
+        query.addEventListener('change', onChange);
+        return () => query.removeEventListener('change', onChange);
+      }, []);
+
       const refresh = () => {
         if (refreshing) return;
         setNow(Date.now());
@@ -2505,14 +2840,28 @@ body[data-ds-dark-theme] .aw-page {
         setRefreshTick(value => value + 1);
       };
 
-      const openSheet = (id, trigger) => {
+      const openDetail = (id, trigger) => {
+        if (closeTimerRef.current !== null) {
+          clearTimeout(closeTimerRef.current);
+          closeTimerRef.current = null;
+        }
         triggerRef.current = trigger ?? null;
+        triggerIdRef.current = id;
+        if (inspectorMode && selectedId === id) {
+          setSheetClosing(false);
+          setSelectedId(null);
+          return;
+        }
         setSheetClosing(false);
         setSelectedId(id);
       };
 
-      const closeSheet = () => {
+      const closeDetail = () => {
         if (selectedId === null || sheetClosing) return;
+        if (inspectorMode) {
+          setSelectedId(null);
+          return;
+        }
         setSheetClosing(true);
         const reduced = typeof window.matchMedia === 'function'
           && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2522,44 +2871,6 @@ body[data-ds-dark-theme] .aw-page {
           setSheetClosing(false);
         }, reduced ? 0 : 220);
       };
-
-      useEffect(() => {
-        if (selectedId === null) return undefined;
-        const frame = requestAnimationFrame(() => closeRef.current?.focus());
-        const onKeyDown = (event) => {
-          if (event.key === 'Escape') {
-            event.preventDefault();
-            closeSheet();
-            return;
-          }
-          if (event.key !== 'Tab') return;
-          const sheet = sheetRef.current;
-          if (!sheet) return;
-          const focusable = Array.from(sheet.querySelectorAll(
-            'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
-          ));
-          if (focusable.length === 0) return;
-          const first = focusable[0];
-          const last = focusable[focusable.length - 1];
-          if (!sheet.contains(document.activeElement)) {
-            event.preventDefault();
-            (event.shiftKey ? last : first).focus();
-            return;
-          }
-          if (event.shiftKey && document.activeElement === first) {
-            event.preventDefault();
-            last.focus();
-          } else if (!event.shiftKey && document.activeElement === last) {
-            event.preventDefault();
-            first.focus();
-          }
-        };
-        window.addEventListener('keydown', onKeyDown);
-        return () => {
-          cancelAnimationFrame(frame);
-          window.removeEventListener('keydown', onKeyDown);
-        };
-      }, [selectedId, sheetClosing]);
 
       const root = selectAnchor(state);
       const rootId = root?.id;
@@ -2584,6 +2895,8 @@ body[data-ds-dark-theme] .aw-page {
         ? buildDemoAgents(hostState.demo.agents, now, stuckThresholdMs)
         : buildRealAgents(state, values, rootId, now, stuckThresholdMs);
       const agentIndex = indexAgents(agents);
+      // Sort for display only; owner lookup keeps the incoming agent order.
+      const sortedAgents = sortAgents(agents);
       const taskViews = new Map();
       for (const task of tasks) {
         taskViews.set(task.id, describeTask(task, agentIndex, now, stuckThresholdMs));
@@ -2600,11 +2913,125 @@ body[data-ds-dark-theme] .aw-page {
         });
       }
       const selectedView = selectedId === null ? undefined : itemViews.get(selectedId);
-      const sheetOpen = selectedView !== undefined;
+      const detailOpen = selectedView !== undefined;
+      const isSheet = detailOpen && !inspectorMode;
+      useEffect(() => {
+        if (!inspectorMode || !detailOpen) return undefined;
+        const scroller = scrollRef.current;
+        const inspector = sheetRef.current;
+        if (scroller === null || inspector === null) return undefined;
+        let frame = 0;
+        let observer = null;
+        const covered = new Set();
+        const apply = () => {
+          frame = 0;
+          // The inspector overlays its horizontal band for the whole scrolling
+          // content, so a control whose horizontal span lies entirely inside
+          // that band is unreachable while the inspector is open (even when it
+          // is currently scrolled out of view). Controls that peek out to the
+          // left, like the 4th lane at 1800, stay interactive. Offsets are used
+          // because the entry animation's translateX would shift the rect.
+          const parent = inspector.offsetParent;
+          const origin = parent === null ? null : parent.getBoundingClientRect();
+          const own = inspector.getBoundingClientRect();
+          const bandLeft = origin === null ? own.left : origin.left + inspector.offsetLeft;
+          const bandRight = origin === null ? own.right : origin.left + inspector.offsetLeft + inspector.offsetWidth;
+          const next = new Set();
+          // The rail is included because Chrome puts scrollable regions in the
+          // tab order; at 1800/1920 the covered rail would otherwise take focus.
+          const controls = scroller.querySelectorAll(
+            'button, a[href], [tabindex]:not([tabindex="-1"]), .aw-lower',
+          );
+          for (const element of controls) {
+            if (element.hasAttribute('inert') && element.getAttribute('data-inspector-covered') !== 'true') continue;
+            const rect = element.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) continue;
+            if (rect.left >= bandLeft - 1 && rect.right <= bandRight + 1) {
+              next.add(element);
+            }
+          }
+          for (const element of covered) {
+            if (next.has(element)) continue;
+            element.removeAttribute('inert');
+            element.removeAttribute('data-inspector-covered');
+            covered.delete(element);
+          }
+          for (const element of next) {
+            if (covered.has(element)) continue;
+            element.setAttribute('data-inspector-covered', 'true');
+            element.setAttribute('inert', '');
+            covered.add(element);
+          }
+        };
+        const schedule = () => {
+          if (frame !== 0) return;
+          frame = requestAnimationFrame(apply);
+        };
+        apply();
+        scroller.addEventListener('scroll', schedule, { passive: true });
+        window.addEventListener('resize', schedule);
+        if (typeof ResizeObserver === 'function') {
+          observer = new ResizeObserver(schedule);
+          observer.observe(inspector);
+          observer.observe(scroller);
+          if (scroller.firstElementChild !== null) observer.observe(scroller.firstElementChild);
+        }
+        return () => {
+          if (frame !== 0) cancelAnimationFrame(frame);
+          observer?.disconnect();
+          scroller.removeEventListener('scroll', schedule);
+          window.removeEventListener('resize', schedule);
+          for (const element of covered) {
+            element.removeAttribute('inert');
+            element.removeAttribute('data-inspector-covered');
+          }
+          covered.clear();
+        };
+      }, [inspectorMode, detailOpen, sheetClosing, rootId, view, items.length, showingDemo]);
+      useEffect(() => {
+        if (!detailOpen || sheetClosing) return undefined;
+        // Focus the close button only when the detail opens or changes shell; a
+        // closing sheet must not pull focus back before it returns to the trigger.
+        const frame = requestAnimationFrame(() => closeRef.current?.focus());
+        return () => cancelAnimationFrame(frame);
+      }, [detailOpen, inspectorMode]);
+      useEffect(() => {
+        if (!detailOpen) return undefined;
+        const onKeyDown = (event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            closeDetail();
+            return;
+          }
+          if (inspectorMode || event.key !== 'Tab') return;
+          const sheet = sheetRef.current;
+          if (!sheet) return;
+          const focusable = Array.from(sheet.querySelectorAll(
+            'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+          ));
+          if (focusable.length === 0) return;
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (!sheet.contains(document.activeElement)) {
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus();
+            return;
+          }
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+      }, [detailOpen, inspectorMode, sheetClosing]);
       useEffect(() => {
         const elements = [navRef.current, scrollRef.current].filter(Boolean);
         for (const element of elements) {
-          if (sheetOpen) {
+          if (isSheet) {
             element.setAttribute('inert', '');
             element.setAttribute('aria-hidden', 'true');
           } else {
@@ -2618,22 +3045,54 @@ body[data-ds-dark-theme] .aw-page {
             element.removeAttribute('aria-hidden');
           }
         };
-      }, [sheetOpen]);
+      }, [isSheet]);
       useEffect(() => {
-        if (sheetOpen) return;
+        if (detailOpen) return;
         const trigger = triggerRef.current;
+        const id = triggerIdRef.current;
+        triggerRef.current = null;
+        triggerIdRef.current = null;
         if (trigger && trigger.isConnected) {
           trigger.focus();
-          triggerRef.current = null;
+          return;
         }
-      }, [sheetOpen]);
+        if (id === null) return;
+        const match = Array.from(document.querySelectorAll('.aw-page [data-item]'))
+          .find(element => element.getAttribute('data-item') === id);
+        if (match) match.focus();
+      }, [detailOpen]);
+      useEffect(() => {
+        if (selectedView !== undefined || selectedId === null) return;
+        if (closeTimerRef.current !== null) {
+          clearTimeout(closeTimerRef.current);
+          closeTimerRef.current = null;
+        }
+        setSelectedId(null);
+        setSheetClosing(false);
+      }, [selectedView, selectedId]);
+      useEffect(() => {
+        if (selectedId === null) return;
+        const body = detailBodyRef.current;
+        if (body !== null) body.scrollTop = 0;
+      }, [selectedId]);
       const rootRow = rootId ? state.byId?.[rootId] : undefined;
       const full = rootId ? state.projectionsBySession?.[rootId]?.values : undefined;
       const todos = Array.isArray(full?.todos) ? full.todos : [];
-      const activeTodo = todos.find(todo => todo.status === 'in_progress')
-        ?? todos.find(todo => todo.status === 'pending');
-      const planText = activeTodo?.content
-        ?? (full?.plan?.active === true ? t('planMode') : undefined);
+      const doneTodos = todos.filter(todo => todo.status === 'completed').length;
+      const activeTodos = todos.filter(todo => todo.status === 'in_progress');
+      const currentTodo = activeTodos[0] ?? todos.find(todo => todo.status === 'pending');
+      const planActive = full?.plan?.active === true;
+      const planLabel = todos.length > 0
+        ? t('planProgress', { done: doneTodos, total: todos.length })
+        : (planActive ? t('planMode') : undefined);
+      const planTitle = todos.length > 0
+        ? (currentTodo?.content
+          ? (activeTodos.length > 1
+            ? `${currentTodo.content} · ${t('planMoreActive', { count: activeTodos.length - 1 })}`
+            : currentTodo.content)
+          : planLabel)
+        : planLabel;
+      const planPercent = todos.length > 0 ? Math.round((100 * doneTodos) / todos.length) : null;
       const pressure = full?.contextPressure;
       const pressureTokens = pressure?.projectedTokens ?? pressure?.pressureTokens;
       const pressureWindow = pressure?.contextWindow;
@@ -2678,32 +3137,33 @@ body[data-ds-dark-theme] .aw-page {
           ? 100 * diskUsed / diskTotal
           : null;
         const clamp = value => (value === null ? null : Math.max(0, Math.min(100, value)));
+        const unknown = t('hostValueUnknown');
+        const rowOf = (key, icon, label, main, sub, rawPercent, shownPercent) => ({
+          key,
+          icon,
+          label,
+          main,
+          sub,
+          title: sub === null ? `${label} ${main}` : `${label} ${main} · ${sub}`,
+          percent: clamp(rawPercent),
+          tone: shownPercent !== null && shownPercent > HOST_WARN_PERCENT ? 'warn' : undefined,
+        });
+        const cpuShown = cpuPercent === null ? null : Number(cpuPercent.toFixed(1));
+        const cpuMain = cpuShown === null ? unknown : `${cpuPercent.toFixed(1)}%`;
+        const memoryShown = memoryPercent === null ? null : Math.round(memoryPercent);
+        const memoryMain = memoryShown === null ? unknown : `${memoryShown}%`;
+        const memorySub = memoryShown === null
+          ? null
+          : `${formatBytes(memoryUsed, t)} / ${formatBytes(memoryTotal, t)}`;
+        const diskShown = diskPercent === null ? null : Math.round(diskPercent);
+        const diskMain = diskShown === null ? unknown : `${diskShown}%`;
+        const diskSub = diskShown === null
+          ? null
+          : `${formatBytes(diskUsed, t)} / ${formatBytes(diskTotal, t)}`;
         hostMetrics.push(
-          {
-            key: 'cpu',
-            icon: 'cpu',
-            label: t('hostCpu'),
-            value: cpuPercent === null ? t('hostValueUnknown') : `${cpuPercent.toFixed(1)}%`,
-            percent: clamp(cpuPercent),
-          },
-          {
-            key: 'memory',
-            icon: 'memory',
-            label: t('hostMemory'),
-            value: memoryPercent === null
-              ? t('hostValueUnknown')
-              : `${formatBytes(memoryUsed, t)} / ${formatBytes(memoryTotal, t)}`,
-            percent: clamp(memoryPercent),
-          },
-          {
-            key: 'disk',
-            icon: 'disk',
-            label: t('hostDisk'),
-            value: diskPercent === null
-              ? t('hostValueUnknown')
-              : `${formatBytes(diskUsed, t)} / ${formatBytes(diskTotal, t)}`,
-            percent: clamp(diskPercent),
-          },
+          rowOf('cpu', 'cpu', t('hostCpu'), cpuMain, null, cpuPercent, cpuShown),
+          rowOf('memory', 'memory', t('hostMemory'), memoryMain, memorySub, memoryPercent, memoryShown),
+          rowOf('disk', 'disk', t('hostDisk'), diskMain, diskSub, diskPercent, diskShown),
         );
       }
       const runningItems = items.filter(item => item.status === 'running').length;
@@ -2765,6 +3225,44 @@ body[data-ds-dark-theme] .aw-page {
       const loading = items.length === 0
         && projectionError === null
         && (state.phase === 'pending' || hostPending);
+      // Session-list arrival, not host readings, decides whether the root title is known.
+      const titlePending = root === undefined && state.phase === 'pending';
+      const compactTitle = root?.displayTitle ?? (state.phase === 'ready' ? t('noTeam') : undefined);
+      const heroMetaPending = loading && !heartbeatReady && !planLabel;
+
+      useEffect(() => {
+        const scroller = scrollRef.current;
+        const nav = navRef.current;
+        if (scroller === null || nav === null) return undefined;
+        let frame = 0;
+        const measure = () => {
+          frame = 0;
+          const title = heroTitleRef.current;
+          setNavScrolled(scroller.scrollTop > 8);
+          setNavTitleShown(title !== null
+            && title.getBoundingClientRect().bottom <= nav.getBoundingClientRect().bottom + 8);
+        };
+        const schedule = () => {
+          if (frame !== 0) return;
+          frame = requestAnimationFrame(measure);
+        };
+        schedule();
+        let observer = null;
+        if (typeof ResizeObserver === 'function') {
+          observer = new ResizeObserver(schedule);
+          observer.observe(scroller);
+          if (scroller.firstElementChild !== null) observer.observe(scroller.firstElementChild);
+          if (heroTitleRef.current !== null) observer.observe(heroTitleRef.current);
+        }
+        scroller.addEventListener('scroll', schedule, { passive: true });
+        window.addEventListener('resize', schedule);
+        return () => {
+          if (frame !== 0) cancelAnimationFrame(frame);
+          observer?.disconnect();
+          scroller.removeEventListener('scroll', schedule);
+          window.removeEventListener('resize', schedule);
+        };
+      }, [titlePending, rootId, root?.displayTitle, loading]);
 
       const taskChipTone = (taskView) => {
         if (taskView.task.status === 'completed') return 'ok';
@@ -2795,14 +3293,15 @@ body[data-ds-dark-theme] .aw-page {
           className: 'aw-card',
           'data-item': item.id,
           'aria-haspopup': 'dialog',
-          onClick: (event) => openSheet(item.id, event.currentTarget),
+          'aria-expanded': selectedId === item.id ? 'true' : 'false',
+          onClick: (event) => openDetail(item.id, event.currentTarget),
         },
         h('div', { className: 'aw-card-top' },
           h('span', { className: 'aw-priority', 'data-priority': item.priority },
             h('span', { className: 'aw-priority-dot' }),
             item.priority),
           h('span', { className: 'aw-source-id', title: item.source?.url }, sourceLabelOf(item))),
-        h('div', { className: 'aw-card-title' }, item.title),
+        h('div', { className: 'aw-card-title', title: item.title }, item.title),
         flags.length > 0 && h('div', { className: 'aw-flags' },
           flags.map(flag => h('span', {
             key: flag.key,
@@ -2833,7 +3332,8 @@ body[data-ds-dark-theme] .aw-page {
           className: 'aw-list-row',
           'data-item': item.id,
           'aria-haspopup': 'dialog',
-          onClick: (event) => openSheet(item.id, event.currentTarget),
+          'aria-expanded': selectedId === item.id ? 'true' : 'false',
+          onClick: (event) => openDetail(item.id, event.currentTarget),
         },
         h('span', { className: 'aw-priority', 'data-priority': item.priority },
           h('span', { className: 'aw-priority-dot' }),
@@ -2951,11 +3451,15 @@ body[data-ds-dark-theme] .aw-page {
       const renderHostRow = metric => h('div', {
         key: metric.key,
         className: 'aw-host-row',
+        'data-tone': metric.tone,
+        title: metric.title,
       },
       h('span', { className: 'aw-host-label' },
         h(Icon, { name: metric.icon, size: 16 }),
         metric.label),
-      h('span', { className: 'aw-host-value' }, metric.value),
+      h('span', { className: 'aw-host-value' },
+        h('span', { className: 'aw-host-value-main' }, metric.main),
+        metric.sub !== null && h('span', { className: 'aw-host-value-sub' }, metric.sub)),
       h('span', { className: 'aw-host-bar', 'aria-hidden': 'true' },
         h('span', {
           className: 'aw-host-bar-fill',
@@ -2985,18 +3489,101 @@ body[data-ds-dark-theme] .aw-page {
             `${t('blockedBy')} ${task.blockedBy.join(', ')}`)));
       };
 
-      const renderSheet = () => {
+      const renderDetail = () => {
         if (selectedView === undefined) return null;
+        if (inspectorMode && sheetClosing) return null;
         const { item, tasks: itemTasks, flags } = selectedView;
         const statusLabel = t(ITEM_STATUS_KEYS[item.status] ?? 'statusCaptured');
         const tone = ITEM_STATUS_TONES[item.status];
         const sourceLabel = sourceLabelOf(item);
+        const heading = h('div', { className: 'aw-sheet-head' },
+          h('div', { className: 'aw-sheet-heading' },
+            h('span', { className: 'aw-sheet-eyebrow' }, t('sheetKind')),
+            h('h2', { id: 'aw-sheet-title', className: 'aw-sheet-title' }, item.title)),
+          h('button', {
+            ref: closeRef,
+            type: 'button',
+            className: 'aw-icon-btn',
+            'aria-label': t('close'),
+            onClick: closeDetail,
+          }, h(Icon, { name: 'close', size: 20 })));
+        const body = h('div', {
+          ref: detailBodyRef,
+          className: 'aw-sheet-body',
+          role: 'region',
+          'aria-label': t('sheetAria'),
+          tabIndex: 0,
+        },
+          h('div', { className: 'aw-detail-tags' },
+            h('span', { className: 'aw-tag' },
+              h('span', { className: 'aw-priority-dot', 'data-priority': item.priority }),
+              item.priority),
+            h('span', { className: 'aw-tag' },
+              h('span', { className: 'aw-dot', 'data-tone': tone }),
+              statusLabel)),
+          flags.length > 0 && h('div', { className: 'aw-flags' },
+            flags.map(flag => h('span', {
+              key: flag.key,
+              className: 'aw-flag',
+              'data-tone': flag.tone,
+            }, h(Icon, { name: 'warning', size: 13 }), t(flag.key)))),
+          h('div', { className: 'aw-group' },
+            h('dl', { className: 'aw-fields' },
+              h('div', { className: 'aw-field' },
+                h('dt', null, t('source')),
+                h('dd', null, item.source?.url
+                  ? h('a', {
+                    className: 'aw-link',
+                    href: item.source.url,
+                    target: '_blank',
+                    rel: 'noreferrer',
+                    title: t('openSource'),
+                  }, sourceLabel, h(Icon, { name: 'arrowUpRight', size: 14 }))
+                  : sourceLabel)),
+              h('div', { className: 'aw-field' },
+                h('dt', null, t('snapshot')),
+                h('dd', { title: item.snapshotAt }, t('snapshotAt', { time: relativeTime(item.snapshotAt, now, t) }))),
+              h('div', { className: 'aw-field' },
+                h('dt', null, t('captured')),
+                h('dd', { title: item.capturedAt }, t('capturedAt', { time: relativeTime(item.capturedAt, now, t) }))),
+              h('div', { className: 'aw-field' },
+                h('dt', null, t('note')),
+                h('dd', null, item.note || t('hostValueUnknown'))),
+              h('div', { className: 'aw-field' },
+                h('dt', null, t('revision')),
+                h('dd', null, String(item.revision ?? 1))))),
+          h('h3', { className: 'aw-subhead' },
+            t('tasks'),
+            h('span', { className: 'aw-subhead-count' }, t('tasksCount', { count: itemTasks.length }))),
+          itemTasks.length === 0
+            ? h('div', { className: 'aw-group' },
+              h('div', { className: 'aw-group-empty' },
+                h(Icon, { name: 'inbox', size: 18 }),
+                t('tasksEmpty')))
+            : h('div', { className: 'aw-group aw-task-list' }, itemTasks.map(renderTask)));
+        const foot = h('div', { className: 'aw-sheet-foot' },
+          h('button', { type: 'button', className: 'aw-btn', onClick: closeDetail }, t('close')),
+          item.source?.url && h('a', {
+            className: 'aw-btn aw-btn-primary',
+            href: item.source.url,
+            target: '_blank',
+            rel: 'noreferrer',
+          }, h(Icon, { name: 'arrowUpRight', size: 16 }), t('openSource')));
+        if (inspectorMode) {
+          return h('aside', {
+            ref: sheetRef,
+            className: 'aw-inspector',
+            role: 'dialog',
+            'aria-labelledby': 'aw-sheet-title',
+            'data-detail': 'inspector',
+          }, heading, body, foot);
+        }
         return h('div', { className: 'aw-sheet-layer' },
           h('div', {
             className: 'aw-scrim',
             'aria-hidden': 'true',
             'data-closing': sheetClosing ? 'true' : 'false',
-            onClick: closeSheet,
+            onClick: closeDetail,
           }),
           h('aside', {
             ref: sheetRef,
@@ -3009,78 +3596,7 @@ body[data-ds-dark-theme] .aw-page {
           },
           h('div', { className: 'aw-grabber', 'aria-hidden': 'true' },
             h('span', { className: 'aw-grabber-bar' })),
-          h('div', { className: 'aw-sheet-head' },
-            h('div', { className: 'aw-sheet-heading' },
-              h('span', { className: 'aw-sheet-eyebrow' }, t('sheetKind')),
-              h('h2', { id: 'aw-sheet-title', className: 'aw-sheet-title' }, item.title)),
-            h('button', {
-              ref: closeRef,
-              type: 'button',
-              className: 'aw-icon-btn',
-              'aria-label': t('close'),
-              onClick: closeSheet,
-            }, h(Icon, { name: 'close', size: 20 }))),
-          h('div', {
-            className: 'aw-sheet-body',
-            role: 'region',
-            'aria-label': t('sheetAria'),
-            tabIndex: 0,
-          },
-            h('div', { className: 'aw-detail-tags' },
-              h('span', { className: 'aw-tag' },
-                h('span', { className: 'aw-priority-dot', 'data-priority': item.priority }),
-                item.priority),
-              h('span', { className: 'aw-tag' },
-                h('span', { className: 'aw-dot', 'data-tone': tone }),
-                statusLabel)),
-            flags.length > 0 && h('div', { className: 'aw-flags' },
-              flags.map(flag => h('span', {
-                key: flag.key,
-                className: 'aw-flag',
-                'data-tone': flag.tone,
-              }, h(Icon, { name: 'warning', size: 13 }), t(flag.key)))),
-            h('div', { className: 'aw-group' },
-              h('dl', { className: 'aw-fields' },
-                h('div', { className: 'aw-field' },
-                  h('dt', null, t('source')),
-                  h('dd', null, item.source?.url
-                    ? h('a', {
-                      className: 'aw-link',
-                      href: item.source.url,
-                      target: '_blank',
-                      rel: 'noreferrer',
-                      title: t('openSource'),
-                    }, sourceLabel, h(Icon, { name: 'arrowUpRight', size: 14 }))
-                    : sourceLabel)),
-                h('div', { className: 'aw-field' },
-                  h('dt', null, t('snapshot')),
-                  h('dd', { title: item.snapshotAt }, t('snapshotAt', { time: relativeTime(item.snapshotAt, now, t) }))),
-                h('div', { className: 'aw-field' },
-                  h('dt', null, t('captured')),
-                  h('dd', { title: item.capturedAt }, t('capturedAt', { time: relativeTime(item.capturedAt, now, t) }))),
-                h('div', { className: 'aw-field' },
-                  h('dt', null, t('note')),
-                  h('dd', null, item.note || t('hostValueUnknown'))),
-                h('div', { className: 'aw-field' },
-                  h('dt', null, t('revision')),
-                  h('dd', null, String(item.revision ?? 1))))),
-            h('h3', { className: 'aw-subhead' },
-              t('tasks'),
-              h('span', { className: 'aw-subhead-count' }, t('tasksCount', { count: itemTasks.length }))),
-            itemTasks.length === 0
-              ? h('div', { className: 'aw-group' },
-                h('div', { className: 'aw-group-empty' },
-                  h(Icon, { name: 'inbox', size: 18 }),
-                  t('tasksEmpty')))
-              : h('div', { className: 'aw-group aw-task-list' }, itemTasks.map(renderTask))),
-          h('div', { className: 'aw-sheet-foot' },
-            h('button', { type: 'button', className: 'aw-btn', onClick: closeSheet }, t('close')),
-            item.source?.url && h('a', {
-              className: 'aw-btn aw-btn-primary',
-              href: item.source.url,
-              target: '_blank',
-              rel: 'noreferrer',
-            }, h(Icon, { name: 'arrowUpRight', size: 16 }), t('openSource')))));
+          heading, body, foot));
       };
 
       const renderNotice = (notice) => h('div', {
@@ -3110,6 +3626,11 @@ body[data-ds-dark-theme] .aw-page {
             onClick: refresh,
           }, t('retry'))));
 
+      const contextTone = pressurePercent === null
+        ? undefined
+        : (pressurePercent > CONTEXT_DANGER_PERCENT
+          ? 'danger'
+          : (pressurePercent > CONTEXT_WARN_PERCENT ? 'warn' : undefined));
       const metrics = [
         {
           key: 'running',
@@ -3134,8 +3655,11 @@ body[data-ds-dark-theme] .aw-page {
         {
           key: 'context',
           label: t('metricContext'),
-          value: pressurePercent === null ? t('contextUnknown') : t('contextPercent', { percent: pressurePercent }),
+          value: pressurePercent === null ? t('contextUnknown') : String(pressurePercent),
+          unit: pressurePercent === null ? null : t('contextUnit'),
           note: contextNote,
+          tone: contextTone,
+          valueTone: contextTone,
         },
       ];
 
@@ -3144,8 +3668,11 @@ body[data-ds-dark-theme] .aw-page {
         'data-plugin': 'agent-workbench',
         'data-demo': showingDemo ? 'true' : 'false',
         'data-sheet': selectedView === undefined ? 'false' : 'true',
+        'data-detail': selectedView === undefined ? 'false' : (inspectorMode ? 'inspector' : 'sheet'),
         'data-view': view,
         'data-thinking': rootRow?.running === true ? 'true' : 'false',
+        'data-nav-scrolled': navScrolled ? 'true' : 'false',
+        'data-nav-title': navTitleShown ? 'true' : 'false',
       },
       h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
       h('nav', { ref: navRef, className: 'aw-nav', 'aria-label': t('toolbarAria') },
@@ -3154,6 +3681,8 @@ body[data-ds-dark-theme] .aw-page {
             h('span', { className: 'aw-brand-mark' }, h(Icon, { name: 'board', size: 18 })),
             h('span', { className: 'aw-brand-name' }, t('brand'))),
           h('div', { className: 'aw-nav-center' },
+            compactTitle && h('span', { className: 'aw-nav-title', 'aria-hidden': 'true' }, compactTitle)),
+          h('div', { className: 'aw-nav-actions' },
             h('div', { className: 'aw-seg', 'data-view': view, role: 'group', 'aria-label': t('viewAria') },
               h('span', { className: 'aw-seg-thumb', 'aria-hidden': 'true' }),
               h('button', {
@@ -3167,8 +3696,7 @@ body[data-ds-dark-theme] .aw-page {
                 className: 'aw-seg-btn',
                 'aria-pressed': view === 'list' ? 'true' : 'false',
                 onClick: () => setView('list'),
-              }, t('viewList')))),
-          h('div', { className: 'aw-nav-actions' },
+              }, t('viewList'))),
             h('button', {
               type: 'button',
               className: 'aw-btn aw-btn-refresh',
@@ -3183,27 +3711,59 @@ body[data-ds-dark-theme] .aw-page {
       h('div', { ref: scrollRef, className: 'aw-scroll' },
         h('main', { className: 'aw-content' },
           h('header', { className: 'aw-hero' },
-            h('div', { className: 'aw-hero-main' },
-              h('p', { className: 'aw-eyebrow' }, t('eyebrow')),
-              h('h1', { className: 'aw-title' }, t('title')),
-              h('p', { className: 'aw-subtitle' },
-                `${t('team')} · ${root?.displayTitle ?? t('noTeam')}`)),
+            h('div', { className: titlePending ? 'aw-hero-main aw-hero-main--pending' : 'aw-hero-main' },
+              h('p', { className: 'aw-eyebrow' }, t('brand')),
+              h('h1', {
+                ref: heroTitleRef,
+                className: 'aw-title',
+                title: root?.displayTitle ?? undefined,
+                'aria-label': titlePending ? t('loading') : undefined,
+              }, titlePending
+                ? h('span', { className: 'aw-skel aw-skel-title', 'aria-hidden': 'true' })
+                : (root?.displayTitle ?? t('noTeam'))),
+              h('p', { className: 'aw-subtitle' }, t('descriptor'))),
             h('div', { className: 'aw-hero-meta' },
               rootRow?.running === true && h('span', { className: 'aw-live' },
                 h('span', { className: 'aw-live-dot' }),
                 t('thinking')),
-              (heartbeatReady || planText) && h('div', { className: 'aw-meta-line' },
-                heartbeatReady && h('span', { className: 'aw-meta-item' },
-                  h(Icon, { name: 'clock', size: 16 }),
-                  h('span', { className: 'aw-meta-text' }, heartbeatText)),
-                planText && h('span', { className: 'aw-meta-item', title: planText },
-                  h(Icon, { name: 'plan', size: 16 }),
-                  h('span', { className: 'aw-meta-text' }, `${t('plan')} · ${planText}`))))),
+              (heartbeatReady || planLabel)
+                ? h('div', { className: 'aw-meta-line' },
+                  heartbeatReady && h('span', { className: 'aw-meta-item' },
+                    h(Icon, { name: 'clock', size: 16 }),
+                    h('span', { className: 'aw-meta-text' }, heartbeatText)),
+                  planLabel && h('span', { className: 'aw-meta-item aw-plan', title: planTitle },
+                    h(Icon, { name: 'plan', size: 16 }),
+                    h('span', { className: 'aw-meta-text' }, planLabel),
+                    planPercent !== null && h('span', { className: 'aw-plan-rail', 'aria-hidden': 'true' },
+                      h('span', { className: 'aw-plan-rail-fill', style: { width: `${planPercent}%` } })),
+                    planTitle !== planLabel && h('span', { className: 'aw-sr-only' }, ` · ${planTitle}`)))
+                : (heroMetaPending && h('span', { className: 'aw-skel aw-skel-meta', 'aria-hidden': 'true' })))),
           notices.length > 0 && h('div', { className: 'aw-notices' }, notices.map(renderNotice)),
           loading
             ? h('div', { className: 'aw-loading', role: 'status' },
-              h('span', { className: 'aw-spinner', 'aria-hidden': 'true' }),
-              t('loading'))
+              h('span', { className: 'aw-sr-only' }, t('loading')),
+              h('div', { className: 'aw-skeleton', 'aria-hidden': 'true' },
+                h('div', { className: 'aw-group aw-skel-overview' },
+                  h('div', { className: 'aw-metrics' },
+                    SKELETON_METRICS.map(index => h('div', { key: index, className: 'aw-metric' },
+                      h('span', { className: 'aw-skel aw-skel-label' }),
+                      h('span', { className: 'aw-skel aw-skel-value' }),
+                      h('span', { className: 'aw-skel aw-skel-note' }))))),
+                h('div', { className: 'aw-body' },
+                  h('div', { className: 'aw-skel-board' },
+                    h('div', { className: 'aw-skel-head' },
+                      h('span', { className: 'aw-skel aw-skel-heading' }),
+                      h('span', { className: 'aw-skel aw-skel-count' })),
+                    h('div', { className: 'aw-lanes' },
+                      SKELETON_LANES.map(index => h('div', { key: index, className: 'aw-skel-lane' },
+                        h('div', { className: 'aw-lane-head' },
+                          h('span', { className: 'aw-skel aw-skel-lane-title' }),
+                          h('span', { className: 'aw-skel aw-skel-lane-count' })),
+                        h('div', { className: 'aw-skel aw-skel-card' }),
+                        h('div', { className: 'aw-skel aw-skel-card' }))))),
+                  h('div', { className: 'aw-skel-rail' },
+                    SKELETON_RAIL.map(group => h('div', { key: group, className: 'aw-group aw-skel-rail-group' },
+                      SKELETON_RAIL_ROWS.map(index => h('span', { key: index, className: 'aw-skel aw-skel-rail-row' }))))))))
             : h(React.Fragment, null,
               h('section', { className: 'aw-overview', 'aria-label': t('overview') },
                 h('div', { className: 'aw-group' },
@@ -3212,43 +3772,48 @@ body[data-ds-dark-theme] .aw-page {
                       key: metric.key,
                       className: 'aw-metric',
                       'data-tone': metric.tone,
+                      'data-value-tone': metric.valueTone,
                     },
                     h('span', { className: 'aw-metric-label' },
                       h('span', { className: 'aw-metric-dot' }),
                       metric.label),
-                    h('span', { className: 'aw-metric-value' }, metric.value),
+                    h('span', { key: metric.value, className: 'aw-metric-value' },
+                      metric.value,
+                      metric.unit && h('span', { className: 'aw-metric-unit' }, metric.unit)),
                     h('span', { className: 'aw-metric-note' }, metric.note)))))),
-              h('section', { className: 'aw-section aw-board-section', 'aria-label': t('boardTitle') },
-                (items.length > 0 || projectionError !== null) && h('div', { className: 'aw-section-head' },
-                  h('h2', { className: 'aw-section-title' }, t('boardTitle')),
-                  h('span', { className: 'aw-section-count' }, t('itemCount', { count: items.length }))),
-                renderBoard()),
-              h('div', { className: 'aw-lower' },
-                h('section', { className: 'aw-section', 'aria-labelledby': 'aw-agents-title' },
-                  h('div', { className: 'aw-section-head' },
-                    h('h2', { id: 'aw-agents-title', className: 'aw-section-title' }, t('agents')),
-                    h('span', { className: 'aw-section-count' }, t('agentsCount', { count: agents.length })),
-                    showingDemo && h('span', { className: 'aw-section-note' }, t('agentsDemo'))),
-                  h('div', { className: 'aw-group aw-agent-list' },
-                    agents.length === 0
-                      ? h('div', { className: 'aw-group-empty' },
-                        h(Icon, { name: 'person', size: 18 }),
-                        t('agentsEmpty'))
-                      : agents.map(renderAgent))),
-                h('section', { className: 'aw-section', 'aria-labelledby': 'aw-host-title' },
-                  h('div', { className: 'aw-section-head' },
-                    h('h2', { id: 'aw-host-title', className: 'aw-section-title' }, t('host')),
-                    h('span', {
-                      className: 'aw-section-note',
-                      'data-host-readings': 'true',
-                    }, t('hostScope'))),
-                  h('div', { className: 'aw-group aw-host-group' },
-                    hostMetrics.length === 0
-                      ? h('div', { className: 'aw-group-empty' },
-                        h(Icon, { name: 'cpu', size: 18 }),
-                        t('hostUnavailable'))
-                      : hostMetrics.map(renderHostRow))))))),
-      renderSheet());
+              h('div', { className: 'aw-body' },
+                h('section', { className: 'aw-section aw-board-section', 'aria-label': t('boardTitle') },
+                  (items.length > 0 || projectionError !== null) && h('div', { className: 'aw-section-head' },
+                    h('h2', { className: 'aw-section-title' }, t('boardTitle')),
+                    h('span', { className: 'aw-section-count' }, t('itemCount', { count: items.length })),
+                    showingDemo && h('span', { className: 'aw-demo-tag' }, t('demoSwitch'))),
+                  h('div', { key: view, className: 'aw-view', 'data-view': view }, renderBoard())),
+                h('div', { className: 'aw-lower' },
+                  h('section', { className: 'aw-section', 'aria-labelledby': 'aw-agents-title' },
+                    h('div', { className: 'aw-section-head' },
+                      h('h2', { id: 'aw-agents-title', className: 'aw-section-title' }, t('agents')),
+                      h('span', { className: 'aw-section-count' }, t('agentsCount', { count: agents.length })),
+                      showingDemo && h('span', { className: 'aw-section-note' }, t('agentsDemo'))),
+                    h('div', { className: 'aw-group aw-agent-list' },
+                      agents.length === 0
+                        ? h('div', { className: 'aw-group-empty' },
+                          h(Icon, { name: 'person', size: 18 }),
+                          t('agentsEmpty'))
+                        : sortedAgents.map(renderAgent))),
+                  h('section', { className: 'aw-section', 'aria-labelledby': 'aw-host-title' },
+                    h('div', { className: 'aw-section-head' },
+                      h('h2', { id: 'aw-host-title', className: 'aw-section-title' }, t('host')),
+                      h('span', {
+                        className: 'aw-section-note',
+                        'data-host-readings': 'true',
+                      }, t('hostScope'))),
+                    h('div', { className: 'aw-group aw-host-group' },
+                      hostMetrics.length === 0
+                        ? h('div', { className: 'aw-group-empty' },
+                          h(Icon, { name: 'cpu', size: 18 }),
+                          t('hostUnavailable'))
+                        : hostMetrics.map(renderHostRow)))))))),
+      renderDetail());
     }
 
     /**
